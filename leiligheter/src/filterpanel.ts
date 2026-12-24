@@ -28,9 +28,9 @@ const filterHtml = (type: Type, tittel: string) => `
       type === 'liten'
         ? `<div class="rad">
       <label for="liten-buss">Til buss</label>
-      <select id="liten-buss" data-buss><option value="">Ingen grense</option>${BUSSVALG.map((m) => `<option value="${m}">Høyst ${m} meter</option>`).join('')}</select>
+      <select id="liten-buss" data-buss><option value="">Ingen grense</option>${BUSSVALG.map((m) => `<option value="${m}">Høyst ${m} min å gå</option>`).join('')}</select>
     </div>
-    <p class="hint"><i class="bussprikk" aria-hidden="true"></i>Buss til Oslo og Lillestrøm. Meter er i luftlinje, og minutter å gå er et anslag.</p>`
+    <p class="hint"><i class="bussprikk" aria-hidden="true"></i>Buss til Oslo og Lillestrøm. Minuttene er et anslag.</p>`
         : ''
     }
   </fieldset>`

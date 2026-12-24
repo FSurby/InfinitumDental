@@ -87,10 +87,10 @@ function grenser(alle: Leilighet[], t: Tilstand): Grense[] {
         fjern: (n) => (n[type].maksBuss = null),
         trinn: [
           ...BUSSVALG.filter((m) => m > maksBuss).map((m) => ({
-            tekst: `Øk avstanden til buss for ${hvem} til ${m} meter`,
+            tekst: `Øk gangtiden til buss for ${hvem} til ${m} minutter`,
             endre: (n: Tilstand) => void (n[type].maksBuss = m),
           })),
-          { tekst: `Fjern grensen for avstand til buss for ${hvem}`, endre: (n) => (n[type].maksBuss = null) },
+          { tekst: `Fjern grensen for gangtid til buss for ${hvem}`, endre: (n) => (n[type].maksBuss = null) },
         ],
       })
     }

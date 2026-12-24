@@ -16,8 +16,8 @@ export interface Holdeplass {
 
 export const HOLDEPLASSER: Holdeplass[] = data
 
-/** Grensene en kan velge mellom i filteret, i meter. */
-export const BUSSVALG = [150, 200, 250, 300, 400, 500, 600, 800]
+/** Grensene en kan velge mellom i filteret, i minutter å gå. */
+export const BUSSVALG = [3, 5, 7, 10, 15]
 
 export interface BussTreff {
   holdeplass: Holdeplass

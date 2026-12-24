@@ -1,3 +1,4 @@
+import { BUSSVALG } from './buss'
 import { startverdier } from './startverdier'
 import type { Filter, Omraade, ParkeringKrav, Sortering, Tilstand, Type } from './typer'
 
@@ -48,7 +49,7 @@ export function fraParametre(p: URLSearchParams): Tilstand {
       minSoverom: [1, 2, 3, 4].includes(soverom) ? soverom : s.minSoverom,
       pris: lesOmraade(p.get(`${type}_pris`), s.pris),
       parkering: lesAv(p.get(`${type}_parkering`), KRAV, s.parkering),
-      maksBuss: /^\d{2,4}$/.test(p.get(`${type}_buss`) ?? '') ? Number(p.get(`${type}_buss`)) : s.maksBuss,
+      maksBuss: BUSSVALG.find((m) => String(m) === p.get(`${type}_buss`)) ?? s.maksBuss,
       visUkjentParkering: lesBryter(p.get(`${type}_ukjent`), s.visUkjentParkering),
     }
   }

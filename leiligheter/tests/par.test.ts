@@ -192,14 +192,20 @@ describe('buss', () => {
   })
   it('begrenser bare den lille, og følger med i lenken', () => {
     const t = startverdier()
-    t.liten.maksBuss = 300
+    t.liten.maksBuss = 5
     expect(annonser.filter((l) => passer(l, t.liten)).map((l) => l.id)).toEqual([14, 15, 19, 20, 21])
     expect(annonser.filter((l) => passer(l, t.stor))).toHaveLength(13)
     expect(fraParametre(tilParametre(t))).toEqual(t)
   })
+  it('foreslår lengre gangtid når bussen stopper alle', () => {
+    const t = startverdier()
+    t.liten.maksBuss = 3
+    const f = finnForslag([lag({ lat: 59.92018, lon: 10.952 }), liten({ lat: 59.920204, lon: 10.951538 })], t)!
+    expect(f.tekst).toBe('Øk gangtiden til buss for den lille til 5 minutter for å få 1 par')
+  })
   it('skjuler ikke leiligheter uten plassering i stillhet', () => {
     const t = startverdier()
-    t.liten.maksBuss = 150
+    t.liten.maksBuss = 3
     expect(beregn([lag({}), liten({ lat: null, lon: null })], t).utenPlassering).toHaveLength(1)
   })
 })
