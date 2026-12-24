@@ -1,0 +1,25 @@
+import type { Tilstand } from './typer'
+
+export const startverdier = (): Tilstand => ({
+  stor: {
+    kvm: { fra: 80, til: null },
+    minSoverom: 2,
+    pris: { fra: null, til: 8_000_000 },
+    parkering: 'har_eller_kan_kjopes',
+    visUkjentParkering: true,
+  },
+  liten: {
+    kvm: { fra: null, til: 45 },
+    minSoverom: 1,
+    pris: { fra: null, til: 4_000_000 },
+    parkering: 'har_eller_kan_kjopes',
+    visUkjentParkering: true,
+  },
+  maksAvstand: 200,
+  visUtenPar: false,
+})
+
+export const STEDER = [
+  { navn: 'Triaden', lat: 59.919528, lon: 10.953133 },
+  { navn: 'Metro', lat: 59.927674, lon: 10.957723 },
+] as const

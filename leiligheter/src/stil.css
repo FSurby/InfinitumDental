@@ -1,0 +1,112 @@
+:root {
+  --blekk: #16202b;
+  --dempet: #4a5663;
+  --linje: #8a95a1;
+  --svak-linje: #dde2e7;
+  --flate: #ffffff;
+  --stor: #14406b;
+  --liten: #a83c00;
+  --skygge: 0 1px 2px rgb(22 32 43 / 0.2), 0 4px 14px rgb(22 32 43 / 0.16);
+  font: 18px/1.35 'Figtree Variable', system-ui, sans-serif;
+  color: var(--blekk);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-columns: 424px 1fr; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blekk); outline-offset: 2px; }
+
+#kart { grid-column: 2; grid-row: 1; height: 100dvh; }
+#panel {
+  grid-column: 1; grid-row: 1; height: 100dvh; overflow-y: auto;
+  padding: 14px 20px; background: var(--flate); border-right: 1px solid var(--svak-linje);
+}
+#aapne, #lukk, #antall-mobil { display: none; }
+#kartfeil {
+  position: fixed; z-index: 3; top: 76px; right: 16px; margin: 0;
+  max-width: min(560px, calc(100vw - 32px)); padding: 14px 18px;
+  background: var(--flate); border: 2px solid var(--blekk); border-radius: 10px;
+}
+
+/* Filtre */
+.skjult { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.antall { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.25; }
+.hint { margin: 0; color: var(--dempet); }
+.avstand { margin-top: 8px; }
+.avstand label { display: flex; justify-content: space-between; gap: 12px; }
+.avstand output { font-weight: 700; }
+input[type='range'] { display: block; width: 100%; height: 48px; margin: 0; accent-color: var(--blekk); cursor: pointer; }
+
+.filter { min-width: 0; margin: 6px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--svak-linje); }
+.filter legend { float: left; width: 100%; margin-bottom: 8px; padding: 0; font-size: 21px; font-weight: 700; }
+.filter legend + * { clear: both; }
+.prove { display: inline-block; vertical-align: middle; margin-right: 10px; }
+.stor .prove { width: 28px; height: 22px; border-radius: 5px; background: var(--stor); }
+.liten .prove { width: 22px; height: 16px; border-radius: 8px; border: 3px solid var(--liten); }
+
+.rad { display: grid; grid-template-columns: 88px 1fr; align-items: center; margin-bottom: 8px; }
+.omraade { display: grid; grid-template-columns: 1fr auto 1.15fr 24px; align-items: center; gap: 5px; }
+.omraade input, select {
+  width: 100%; min-width: 0; height: 48px; padding: 0 9px;
+  background: var(--flate); border: 1px solid var(--linje); border-radius: 8px;
+}
+.omraade input::placeholder { color: var(--dempet); opacity: 1; }
+.valg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--linje); border-radius: 8px; overflow: hidden; }
+.valg button { height: 48px; background: none; border: 0; border-left: 1px solid var(--svak-linje); }
+.valg button:first-child { border-left: 0; }
+.valg button:focus-visible { outline-offset: -4px; }
+.valg button[aria-pressed='true'] { color: #fff; font-weight: 700; }
+.stor .valg button[aria-pressed='true'] { background: var(--stor); }
+.liten .valg button[aria-pressed='true'] { background: var(--liten); }
+.valg button[aria-pressed='true']:focus-visible { outline-color: #fff; }
+.avkryss { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.avkryss input { width: 24px; height: 24px; margin: 0; accent-color: var(--blekk); }
+.filter ~ .avkryss { margin-top: 8px; border-top: 1px solid var(--svak-linje); padding-top: 8px; }
+
+/* Kart. Målene på merkene må stemme med kart.ts. */
+#kart { font: inherit; }
+#kart .maplibregl-ctrl-group button { width: 48px; height: 48px; }
+#kart .maplibregl-ctrl-attrib { font-size: 14px; }
+.sted {
+  z-index: 0; width: 14px; height: 14px; font-size: 20px; line-height: 14px; font-weight: 700; white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 6px #fff;
+}
+.sted::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--blekk); border: 2px solid #fff; border-radius: 3px;
+}
+.sted span { position: absolute; }
+.sted .hoyre { left: 20px; }
+.sted .venstre { right: 20px; }
+.sted .under { top: 20px; left: 50%; translate: -50% 0; }
+.sted .over { bottom: 20px; left: 50%; translate: -50% 0; }
+.bygg { z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.bygg:hover, .bygg:focus-within, .gruppe:hover { z-index: 3; }
+.merke { display: grid; place-items: center; padding: 0; background: none; border: 0; white-space: nowrap; }
+.merke span { display: grid; align-items: center; box-shadow: var(--skygge); }
+.merke.stor { width: 132px; height: 56px; }
+.merke.stor span { grid-auto-flow: column; gap: 6px; width: 132px; justify-content: center; height: 50px; font-size: 19px; color: #fff; background: var(--stor); border: 2px solid #fff; border-radius: 8px; }
+.merke.liten { width: 134px; height: 48px; }
+.merke.liten span { grid-auto-flow: column; gap: 5px; height: 36px; padding: 0 9px; font-size: 18px; color: var(--liten); background: #fff; border: 2px solid var(--liten); border-radius: 18px; }
+.gruppe {
+  z-index: 2; display: grid; align-content: center; justify-items: center; width: 104px; min-height: 80px; padding: 6px;
+  font-size: 18px; line-height: 1.15; background: #fff; border: 2px solid var(--blekk); border-radius: 14px; box-shadow: var(--skygge);
+}
+.gruppe b { font-size: 24px; }
+.uten-par { opacity: 0.6; }
+
+@media (max-width: 820px) {
+  body { display: block; }
+  #panel { display: none; position: fixed; inset: 0; z-index: 4; border: 0; padding-bottom: 0; }
+  .panel-aapent #panel { display: block; }
+  #antall-mobil {
+    display: block; position: fixed; z-index: 2; top: 12px; left: 12px; padding: 9px 14px;
+    font-size: 20px; background: var(--flate); border-radius: 10px; box-shadow: var(--skygge);
+  }
+  #aapne, #lukk { display: block; height: 60px; font-size: 20px; font-weight: 700; color: #fff; background: var(--blekk); border: 0; border-radius: 12px; }
+  #aapne { position: fixed; z-index: 2; left: 12px; right: 12px; bottom: calc(38px + env(safe-area-inset-bottom)); box-shadow: var(--skygge); }
+  #lukk { position: sticky; bottom: 12px; width: 100%; margin: 12px 0; box-shadow: 0 0 0 12px var(--flate); }
+}
