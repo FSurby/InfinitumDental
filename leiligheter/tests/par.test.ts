@@ -3,6 +3,7 @@ import data from '../public/leiligheter.json'
 import { finnesFraFor, finnkode, gateadresse, slaaSammen, tilFil } from '../src/annonser'
 import { luftlinje, sammeBygg } from '../src/avstand'
 import { lesTall } from '../src/format'
+import { bussNaer } from '../src/buss'
 import { finnForslag } from '../src/forslag'
 import { dekker, gjorPlass, grupper } from '../src/gruppering'
 import { fraParametre, tilParametre } from '../src/lagring'
@@ -173,6 +174,30 @@ describe('kortet', () => {
     expect(finnLenke(lag({ finn: 'javascript:alert(1)' }))).toBeNull()
     expect(finnLenke(lag({ finn: 'https://finn.no.eksempel.com/' }))).toBeNull()
     expect(finnLenke(annonser[0]!)).toBe(annonser[0]!.finn)
+  })
+})
+
+describe('buss', () => {
+  const id = (n: number) => annonser.find((l) => l.id === n)!
+  it('finner nærmeste holdeplass for hver linje, nærmest først', () => {
+    const b = bussNaer(id(14))
+    expect(b[0]!.holdeplass.navn).toBe('Triaden')
+    expect(b[0]!.avstand).toBeCloseTo(128, -1)
+    const to = bussNaer(id(18))
+    expect(to.map((x) => x.holdeplass.linjer[0]).sort()).toEqual(['100', '110'])
+    expect(to[0]!.avstand).toBeLessThanOrEqual(to[1]!.avstand)
+  })
+  it('begrenser bare den lille, og følger med i lenken', () => {
+    const t = startverdier()
+    t.liten.maksBuss = 300
+    expect(annonser.filter((l) => passer(l, t.liten)).map((l) => l.id)).toEqual([14, 15, 19, 20, 21])
+    expect(annonser.filter((l) => passer(l, t.stor))).toHaveLength(13)
+    expect(fraParametre(tilParametre(t))).toEqual(t)
+  })
+  it('skjuler ikke leiligheter uten plassering i stillhet', () => {
+    const t = startverdier()
+    t.liten.maksBuss = 150
+    expect(beregn([lag({}), liten({ lat: null, lon: null })], t).utenPlassering).toHaveLength(1)
   })
 })
 

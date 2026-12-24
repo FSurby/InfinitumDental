@@ -7,6 +7,7 @@ export const startverdier = (): Tilstand => ({
     pris: { fra: null, til: 8_000_000 },
     parkering: 'har_eller_kan_kjopes',
     visUkjentParkering: true,
+    maksBuss: null,
   },
   liten: {
     kvm: { fra: null, til: 45 },
@@ -14,6 +15,7 @@ export const startverdier = (): Tilstand => ({
     pris: { fra: null, til: 4_000_000 },
     parkering: 'har_eller_kan_kjopes',
     visUkjentParkering: true,
+    maksBuss: null,
   },
   maksAvstand: 200,
   visUtenPar: false,

@@ -28,6 +28,7 @@ export function tilParametre(t: Tilstand): URLSearchParams {
     p.set(`${type}_soverom`, String(f.minSoverom))
     p.set(`${type}_pris`, omraadeTilTekst(f.pris))
     p.set(`${type}_parkering`, f.parkering)
+    if (f.maksBuss !== null) p.set(`${type}_buss`, String(f.maksBuss))
     p.set(`${type}_ukjent`, f.visUkjentParkering ? '1' : '0')
   }
   p.set('avstand', String(t.maksAvstand))
@@ -47,6 +48,7 @@ export function fraParametre(p: URLSearchParams): Tilstand {
       minSoverom: [1, 2, 3, 4].includes(soverom) ? soverom : s.minSoverom,
       pris: lesOmraade(p.get(`${type}_pris`), s.pris),
       parkering: lesAv(p.get(`${type}_parkering`), KRAV, s.parkering),
+      maksBuss: /^\d{2,4}$/.test(p.get(`${type}_buss`) ?? '') ? Number(p.get(`${type}_buss`)) : s.maksBuss,
       visUkjentParkering: lesBryter(p.get(`${type}_ukjent`), s.visUkjentParkering),
     }
   }

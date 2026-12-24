@@ -34,6 +34,8 @@ export interface Filter {
   parkering: ParkeringKrav
   /** Vis leiligheter der parkering er ukjent, merket «Parkering må avklares». */
   visUkjentParkering: boolean
+  /** Meter i luftlinje til buss mot Oslo og Lillestrøm. `null` betyr ingen grense. */
+  maksBuss: number | null
 }
 
 export type Sortering = 'pris' | 'avstand' | 'maaned'

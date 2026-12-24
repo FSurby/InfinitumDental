@@ -45,25 +45,26 @@ button, select { cursor: pointer; }
 .lett { color: var(--blekk); background: var(--flate); border: 1px solid var(--linje); }
 .handlinger { display: grid; gap: 8px; margin: 8px 0; }
 
+.bussprikk { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: #c4161c; }
+
 /* Kortet for valgt par */
 #kort, #tomt {
-  grid-column: 2; grid-row: 1; z-index: 3; place-self: end center; width: min(720px, 100% - 32px);
+  grid-column: 2; grid-row: 1; z-index: 3; place-self: end center; width: min(420px, 100% - 32px);
   margin-bottom: 36px; padding: 14px 16px; background: var(--flate); border-radius: 14px; box-shadow: var(--skygge);
 }
-#kort { container-type: inline-size; max-height: calc(100dvh - 240px); overflow-y: auto; }
+#kort { place-self: end start; margin-left: 16px; max-height: calc(100dvh - 120px); overflow-y: auto; }
 #kort:focus { outline: none; }
+#kort h2 { display: flex; align-items: center; }
+#kort h2 .lenke { margin: -10px 0 -10px auto; font-weight: 400; color: var(--blekk); }
 #kort p, #kort dl, #kort dd, #tomt p { margin: 0; }
 .kort-topp { display: flex; align-items: center; gap: 10px; }
 .kort-topp p { font-weight: 700; }
 .kort-topp [data-lukk] { margin-left: auto; }
-.samlet { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 4px 16px; padding: 12px 0; }
+.samlet, .busser { padding: 8px 0; }
+.samlet div, .busser div { display: flex; justify-content: space-between; gap: 8px; }
 .samlet dt { color: var(--dempet); }
-.samlet dd { font-size: 22px; font-weight: 700; white-space: nowrap; }
-@container (max-width: 560px) {
-  .samlet { grid-template-columns: 1fr; gap: 0; padding: 8px 0; }
-  .samlet div { display: flex; justify-content: space-between; gap: 8px; }
-  .samlet dd { font-size: 18px; }
-}
+.samlet dd, .busser dd { font-weight: 700; white-space: nowrap; }
+.busser { padding-top: 0; }
 .boliger { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 12px; border-top: 1px solid var(--svak-linje); }
 .boliger .bolig { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
 .boliger h2 { margin: 0 0 2px; font-size: 18px; }
@@ -232,7 +233,7 @@ input[type='range'] { display: block; width: 100%; height: 48px; margin: 0; acce
   #aapne, #lukk { display: block; font-weight: 700; color: #fff; background: var(--blekk); border: 0; border-radius: 12px; }
   #verktoy button, #lukk { height: 60px; padding: 0 8px; font-size: 20px; }
   #verktoy #aapne-liste { color: var(--blekk); background: var(--flate); }
-  .kort-aapent #verktoy { visibility: hidden; }
+  .kort-aapent #verktoy, .kort-aapent #antall-mobil { visibility: hidden; }
   #lukk { position: sticky; bottom: 12px; width: 100%; margin: 12px 0; box-shadow: 0 0 0 12px var(--flate); }
   #tomt { margin-bottom: 112px; }
   .kort-aapent #tomt { display: none; }
@@ -240,7 +241,7 @@ input[type='range'] { display: block; width: 100%; height: 48px; margin: 0; acce
 }
 
 @media (max-width: 560px) {
-  #kort { width: 100%; max-height: 62dvh; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
+  #kort { place-self: end center; width: 100%; max-height: 62dvh; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
   .kort-topp { gap: 8px; }
   .kort-topp .lett { padding: 4px 10px; }
   #kreditering { font-size: 12.5px; white-space: nowrap; }

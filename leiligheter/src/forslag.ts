@@ -1,3 +1,4 @@
+import { BUSSVALG } from './buss'
 import { formaterTall } from './format'
 import { beregn } from './par'
 import type { Leilighet, Tilstand, Type } from './typer'
@@ -79,6 +80,20 @@ function grenser(alle: Leilighet[], t: Tilstand): Grense[] {
       })
     }
     if (soverom.length) ut.push({ fjern: (n) => (n[type].minSoverom = 1), trinn: soverom })
+
+    const maksBuss = f.maksBuss
+    if (maksBuss !== null) {
+      ut.push({
+        fjern: (n) => (n[type].maksBuss = null),
+        trinn: [
+          ...BUSSVALG.filter((m) => m > maksBuss).map((m) => ({
+            tekst: `Øk avstanden til buss for ${hvem} til ${m} meter`,
+            endre: (n: Tilstand) => void (n[type].maksBuss = m),
+          })),
+          { tekst: `Fjern grensen for avstand til buss for ${hvem}`, endre: (n) => (n[type].maksBuss = null) },
+        ],
+      })
+    }
 
     if (f.parkering !== 'alle') {
       const parkering: Trinn[] = []

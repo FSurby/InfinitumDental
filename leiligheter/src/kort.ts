@@ -1,3 +1,4 @@
+import { bussNaer } from './buss'
 import type { Leilighet, Par, Type } from './typer'
 import {
   dato, esc, finnLenke, gangrute, kroner, parAvstand, parkeringTekst, samledeFelleskostnader, samletPris,
@@ -12,7 +13,8 @@ function leilighetHtml(l: Leilighet, type: Type, kanEndres = true): string {
   const lenke = finnLenke(l)
   return `
     <section class="bolig ${type}">
-      <h2><span class="prove" aria-hidden="true"></span>${type === 'stor' ? 'Stor' : 'Liten'}</h2>
+      <h2><span class="prove" aria-hidden="true"></span>${type === 'stor' ? 'Stor' : 'Liten'}
+        ${kanEndres ? `<button type="button" class="lenke" data-rett="${l.id}" aria-label="Endre ${esc(l.adresse)}">Endre</button>` : ''}</h2>
       <p class="adresse">${esc(l.adresse)}</p>
       <p>${fakta.join(', ')}</p>
       <p class="pris">${kroner(l.totalpris)}</p>
@@ -21,7 +23,6 @@ function leilighetHtml(l: Leilighet, type: Type, kanEndres = true): string {
       <p class="hint">Sjekket ${dato(l.sistSjekket)}</p>
       ${l.omtrentligPlassering ? '<p class="hint">Omtrentlig plassering</p>' : ''}
       ${lenke ? `<a class="knapp" href="${esc(lenke)}" target="_blank" rel="noopener noreferrer" aria-label="Se bilder på FINN av ${esc(l.adresse)}">Se bilder på FINN</a>` : ''}
-      ${kanEndres ? `<button type="button" class="lenke" data-rett="${l.id}" aria-label="Endre ${esc(l.adresse)}">Endre</button>` : ''}
     </section>`
 }
 
@@ -34,12 +35,21 @@ export interface Blaing {
   av: number
 }
 
+/** Rød prikk, som på kartet. */
+const bussHtml = (liten: Leilighet) =>
+  `<dl class="busser">${bussNaer(liten)
+    .map(
+      (b) => `<div><dt><i class="bussprikk" aria-hidden="true"></i>Buss ${b.holdeplass.linjer.join(' og ')} fra ${esc(b.holdeplass.navn)}</dt><dd>${Math.round(b.avstand)}\u00a0m</dd></div>`,
+    )
+    .join('')}</dl>`
+
 const innhold = (par: Par, kanEndres: boolean) => `
     <dl class="samlet">
       <div><dt>Samlet pris</dt><dd>${kroner(samletPris(par))}</dd></div>
       <div><dt>Felleskostnader per måned</dt><dd>${kroner(samledeFelleskostnader(par))}</dd></div>
       <div><dt>Avstand i luftlinje</dt><dd>${parAvstand(par)}</dd></div>
     </dl>
+    ${bussHtml(par.liten)}
     <div class="boliger">${leilighetHtml(par.stor, 'stor', kanEndres)}${leilighetHtml(par.liten, 'liten', kanEndres)}</div>
     ${par.avstand < 1 ? '' : `<a class="gangrute" href="${esc(gangrute(par.stor, par.liten))}" target="_blank" rel="noopener noreferrer">Se gangruten i Google Maps</a>`}`
 
@@ -70,5 +80,6 @@ export function enkeltKort(l: Leilighet, type: Type): string {
   const partner = type === 'stor' ? 'liten' : 'stor'
   return `
     <header class="kort-topp"><p>Ingen ${partner} leilighet nær nok</p>${LUKK}</header>
+    ${type === 'liten' ? bussHtml(l) : ''}
     <div class="boliger">${leilighetHtml(l, type)}</div>`
 }

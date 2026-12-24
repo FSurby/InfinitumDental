@@ -1,0 +1,10 @@
+[
+  {"navn": "Triaden", "linjer": ["110"], "punkter": [[59.9183, 10.95421], [59.91844, 10.95409]]},
+  {"navn": "Vallerudveien", "linjer": ["110"], "punkter": [[59.91803, 10.94837], [59.91825, 10.94908]]},
+  {"navn": "Glenneveien", "linjer": ["110"], "punkter": [[59.91951, 10.9411], [59.91937, 10.94189]]},
+  {"navn": "Bergerveien", "linjer": ["110"], "punkter": [[59.9174, 10.95834], [59.91696, 10.95819]]},
+  {"navn": "Finstadsletta", "linjer": ["110"], "punkter": [[59.91477, 10.96024], [59.91451, 10.96197]]},
+  {"navn": "Lørenskog sentrum", "linjer": ["100"], "punkter": [[59.92795, 10.95484]]},
+  {"navn": "Snorres vei", "linjer": ["100"], "punkter": [[59.93045, 10.94427], [59.92978, 10.94553]]},
+  {"navn": "Knatten", "linjer": ["100"], "punkter": [[59.92829, 10.96333], [59.92808, 10.96459]]}
+]

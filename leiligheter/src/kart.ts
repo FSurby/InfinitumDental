@@ -2,11 +2,12 @@ import { LngLatBounds, Map as MapLibreKart, Marker, NavigationControl, setWorker
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { harPlassering } from './avstand'
+import { bussNaer, HOLDEPLASSER } from './buss'
 import { antall, kortPris } from './format'
 import { dekker, gjorPlass, grupper, type Boks } from './gruppering'
 import type { SynligLeilighet } from './par'
 import { STEDER } from './startverdier'
-import type { Par } from './typer'
+import type { Leilighet, Par } from './typer'
 
 setWorkerUrl(new URL(workerUrl, location.href).href)
 
@@ -23,7 +24,7 @@ export class Kart {
   private synlige: SynligLeilighet[] = []
   private steder: { lat: number; lon: number; navn: HTMLElement }[] = []
 
-  private valgt: { ider: number[]; par: Par | null } = { ider: [], par: null }
+  private valgt: { ider: number[]; par: Par | null; liten: Leilighet | null } = { ider: [], par: null, liten: null }
 
   constructor(
     element: HTMLElement,
@@ -76,6 +77,55 @@ export class Kart {
     this.kart.on('load', () => (klart = true))
     this.kart.once('style.load', () => {
       this.kart.addSource('strek', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      this.kart.addSource('gaa', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      this.kart.addLayer({
+        id: 'gaa',
+        type: 'line',
+        source: 'gaa',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': '#c4161c', 'line-width': 5, 'line-dasharray': [0.1, 2] },
+      })
+      this.kart.addSource('buss', {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: HOLDEPLASSER.flatMap((h) =>
+            h.punkter.map(([lat, lon], i) => ({
+              type: 'Feature' as const,
+              // Navnet står bare ved det ene punktet, ellers ville det stått dobbelt.
+              properties: { venstre: h.navn === 'Lørenskog sentrum', navn: i === 0 ? `${h.navn}\nbuss ${h.linjer.join(', ')}` : '' },
+              geometry: { type: 'Point' as const, coordinates: [lon!, lat!] },
+            })),
+          ),
+        },
+      })
+      this.kart.addLayer({
+        id: 'buss',
+        type: 'circle',
+        source: 'buss',
+        paint: {
+          'circle-color': '#c4161c',
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
+      })
+      this.kart.addLayer({
+        id: 'bussnavn',
+        type: 'symbol',
+        source: 'buss',
+        minzoom: 13.8,
+        layout: {
+          'text-field': ['get', 'navn'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 15,
+          // Navnet på Lørenskog sentrum står til venstre, så det ikke dekker «Metro».
+          'text-anchor': ['case', ['get', 'venstre'], 'right', 'left'],
+          'text-justify': ['case', ['get', 'venstre'], 'right', 'left'],
+          'text-offset': ['case', ['get', 'venstre'], ['literal', [-0.8, 0]], ['literal', [0.8, 0]]],
+        },
+        paint: { 'text-color': '#a01217', 'text-halo-color': '#ffffff', 'text-halo-width': 2 },
+      })
       this.kart.addLayer({
         id: 'strek',
         type: 'line',
@@ -123,24 +173,38 @@ export class Kart {
     this.tegn()
   }
 
-  /** Fremhever ett par, eller én leilighet uten par. */
-  velg(ider: number[], par: Par | null) {
-    this.valgt = { ider, par }
+  /** Fremhever ett par, eller én leilighet uten par. Fra den lille går en stiplet linje til buss. */
+  velg(ider: number[], par: Par | null, liten: Leilighet | null) {
+    this.valgt = { ider, par, liten }
     this.tegnStrek()
     this.tegn()
   }
 
   /** Flytter kartet så begge leilighetene synes over kortet. */
-  visPar({ stor, liten }: Par, kortHoyde: number) {
+  visPar({ stor, liten }: Par, kort: HTMLElement) {
     if (!harPlassering(stor) || !harPlassering(liten)) return
     const grenser = new LngLatBounds()
     grenser.extend([stor.lon, stor.lat]).extend([liten.lon, liten.lat])
-    const hoyde = this.kart.getContainer().clientHeight
-    const bunn = Math.min(kortHoyde + 40, hoyde - 200)
-    this.kart.fitBounds(grenser, { padding: { top: 140, bottom: bunn, left: 90, right: 90 }, maxZoom: 17.5, duration: 500 })
+    const buss = bussNaer(liten)[0]
+    if (buss) grenser.extend([buss.punkt.lon, buss.punkt.lat])
+    this.kart.resize()
+    const { clientHeight: hoyde, clientWidth: bredde } = this.kart.getContainer()
+    // Er det god plass, ligger kortet i hjørnet, og kartet bruker resten av bredden.
+    const vedSiden = bredde - kort.offsetWidth > 360
+    const bunn = vedSiden ? 70 : Math.min(kort.offsetHeight + 40, hoyde - 200)
+    this.kart.fitBounds(grenser, { padding: { top: 130, bottom: bunn, left: vedSiden ? kort.offsetWidth + 90 : 75, right: 85 }, maxZoom: 17.5, duration: 500 })
   }
 
   private tegnStrek() {
+    const l = this.valgt.liten
+    this.kart.getSource<GeoJSONSource>('gaa')?.setData({
+      type: 'FeatureCollection',
+      features: (l ? bussNaer(l) : []).map((b) => ({
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: [[l!.lon!, l!.lat!], [b.punkt.lon, b.punkt.lat]] },
+      })),
+    })
     const p = this.valgt.par
     const punkter = p ? [[p.stor.lon!, p.stor.lat!], [p.liten.lon!, p.liten.lat!]] : []
     this.kart.getSource<GeoJSONSource>('strek')?.setData({

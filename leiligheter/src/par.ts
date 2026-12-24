@@ -1,4 +1,5 @@
 import { harPlassering, luftlinje, sammeBygg } from './avstand'
+import { bussNaer } from './buss'
 import type { Filter, Leilighet, Omraade, Par, Tilstand, Type } from './typer'
 
 /** En ukjent verdi passer bare når det ikke er satt noen grense for den. */
@@ -14,13 +15,21 @@ function parkeringPasser(l: Leilighet, f: Filter): boolean {
   return l.parkering !== 'nei'
 }
 
+/** Uten plassering vet vi ikke avstanden. Da meldes leiligheten som «mangler plassering» i stedet. */
+function bussPasser(l: Leilighet, f: Filter): boolean {
+  if (f.maksBuss === null) return true
+  const naermest = bussNaer(l)[0]
+  return !naermest || naermest.avstand <= f.maksBuss
+}
+
 export function passer(l: Leilighet, f: Filter): boolean {
   return (
     !l.solgt &&
     innenfor(l.kvm, f.kvm) &&
     innenfor(l.soverom, { fra: f.minSoverom || null, til: null }) &&
     innenfor(l.totalpris, f.pris) &&
-    parkeringPasser(l, f)
+    parkeringPasser(l, f) &&
+    bussPasser(l, f)
   )
 }
 

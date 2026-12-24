@@ -1,3 +1,4 @@
+import { BUSSVALG } from './buss'
 import { avstandTekst, formaterTall, lesTall } from './format'
 import type { Filter, Omraade, ParkeringKrav, Tilstand, Type } from './typer'
 
@@ -23,6 +24,15 @@ const filterHtml = (type: Type, tittel: string) => `
       <select id="${type}-parkering">${KRAV.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
     </div>
     <label class="avkryss" data-ukjent-rad><input type="checkbox" data-ukjent /> Vis også ukjent parkering</label>
+    ${
+      type === 'liten'
+        ? `<div class="rad">
+      <label for="liten-buss">Til buss</label>
+      <select id="liten-buss" data-buss><option value="">Ingen grense</option>${BUSSVALG.map((m) => `<option value="${m}">Høyst ${m} meter</option>`).join('')}</select>
+    </div>
+    <p class="hint"><i class="bussprikk" aria-hidden="true"></i>Buss til Oslo og Lillestrøm</p>`
+        : ''
+    }
   </fieldset>`
 
 const omraadeHtml = (type: Type, felt: 'kvm' | 'pris', navn: string, enhet: string) => `
@@ -116,11 +126,14 @@ function kobleFilter(rot: HTMLElement, f: () => Filter, vedEndring: () => void):
   const ukjentRad = rot.querySelector<HTMLElement>('[data-ukjent-rad]')!
   const ukjent = rot.querySelector<HTMLInputElement>('[data-ukjent]')!
 
+  const buss = rot.querySelector<HTMLSelectElement>('[data-buss]')
+
   const visValg = () => {
     for (const k of knapper) k.setAttribute('aria-pressed', String(Number(k.dataset.soverom) === f().minSoverom))
     krav.value = f().parkering
     ukjent.checked = f().visUkjentParkering
     ukjentRad.hidden = f().parkering === 'alle'
+    if (buss) buss.value = String(f().maksBuss ?? '')
   }
   const endre = (gjor: () => void) => () => {
     gjor()
@@ -130,6 +143,8 @@ function kobleFilter(rot: HTMLElement, f: () => Filter, vedEndring: () => void):
   for (const k of knapper) k.addEventListener('click', endre(() => (f().minSoverom = Number(k.dataset.soverom))))
   krav.addEventListener('change', endre(() => (f().parkering = krav.value as ParkeringKrav)))
   ukjent.addEventListener('change', endre(() => (f().visUkjentParkering = ukjent.checked)))
+
+  buss?.addEventListener('change', endre(() => (f().maksBuss = buss.value ? Number(buss.value) : null)))
 
   return () => {
     for (const skriv of felter) skriv()

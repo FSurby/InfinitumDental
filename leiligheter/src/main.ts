@@ -66,7 +66,7 @@ function velg(id: number, type: Type, partner?: number) {
   kort.scrollTop = 0
   kort.focus({ preventScroll: true })
   const par = valgtPar()
-  if (par) kart.visPar(par, kort.offsetHeight)
+  if (par) kart.visPar(par, kort)
 }
 
 function lukkKort() {
@@ -83,7 +83,7 @@ function bla(steg: number) {
   visKort()
   if (enkel) finn('kort').scrollTop = 0
   finn('kort').querySelector<HTMLElement>(`[data-bla="${steg}"]`)?.focus({ preventScroll: true })
-  kart.visPar(neste, finn('kort').offsetHeight)
+  kart.visPar(neste, finn('kort'))
 }
 
 function visKort() {
@@ -101,14 +101,14 @@ function visKort() {
     kort.innerHTML = enkel
       ? enkelKort(par, mulige.indexOf(par) + 1, mulige.length)
       : parKort(par, { type: motsatt(valg!.type), nr: mulige.indexOf(par) + 1, av: mulige.length })
-    kart.velg([par.stor.id, par.liten.id], par)
+    kart.velg([par.stor.id, par.liten.id], par, par.liten)
   } else if (alene) {
     kort.innerHTML = enkeltKort(alene.leilighet, alene.type)
-    kart.velg([alene.leilighet.id], null)
+    kart.velg([alene.leilighet.id], null, alene.type === 'liten' ? alene.leilighet : null)
   } else {
     valg = null
     kort.innerHTML = ''
-    kart.velg([], null)
+    kart.velg([], null, null)
   }
   kort.hidden = !valg
   document.body.classList.toggle('kort-aapent', valg !== null)
@@ -187,6 +187,9 @@ const settListe = (aapen: boolean) => {
   finn('liste').hidden = !aapen
   document.body.classList.toggle('liste-aapen', aapen)
   finn('aapne-liste').setAttribute('aria-expanded', String(aapen))
+  // Kartet får ny bredde, så paret må plasseres på nytt.
+  const par = valgtPar()
+  if (par && !smal.matches) kart.visPar(par, finn('kort'))
 }
 
 try {
