@@ -13,9 +13,17 @@ const sum = (a: number | null, b: number | null) => (a === null || b === null ? 
 export const samletPris = (p: Par) => sum(p.stor.totalpris, p.liten.totalpris)
 
 /** Det kjøperen må ha ved kjøpet: innskudd og omkostninger, uten fellesgjelden. */
-export const vedKjop = (l: Leilighet) =>
-  l.totalpris === null || l.fellesgjeld == null ? null : l.totalpris - l.fellesgjeld
+export function vedKjop(l: Leilighet): number | null {
+  // En selveier kjøpes i sin helhet, med mindre annonsen oppgir fellesgjeld.
+  const gjeld = l.fellesgjeld ?? (l.eierform === 'selveier' ? 0 : null)
+  return l.totalpris === null || gjeld === null ? null : l.totalpris - gjeld
+}
 export const samletVedKjop = (p: Par) => sum(vedKjop(p.stor), vedKjop(p.liten))
+/** Tekst bare når beløpet er kjent og lavere enn samlet pris. */
+export function samletVedKjopTekst(p: Par): string | null {
+  const n = samletVedKjop(p)
+  return n === null || n === samletPris(p) ? null : kroner(n)
+}
 export const samledeFelleskostnader = (p: Par) => sum(p.stor.felleskostnader, p.liten.felleskostnader)
 
 export const parkeringTekst: Record<Parkering, string> = {

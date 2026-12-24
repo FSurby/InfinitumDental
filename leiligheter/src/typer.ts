@@ -1,5 +1,7 @@
 export type Parkering = 'ja' | 'kan_kjopes' | 'nei' | 'ukjent'
 
+export type Eierform = 'selveier' | 'andel' | 'ukjent'
+
 /** `null` betyr ukjent. Vi gjetter aldri. */
 export interface Leilighet {
   id: number
@@ -12,6 +14,8 @@ export interface Leilighet {
   totalpris: number | null
   /** Del av totalprisen som ligger i borettslaget og betales ned over felleskostnadene. Mangler feltet, er den ukjent. */
   fellesgjeld?: number | null
+  /** Mangler feltet, er den ukjent. */
+  eierform?: Eierform
   felleskostnader: number | null
   etasje: number | null
   parkering: Parkering

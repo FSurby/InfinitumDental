@@ -1,7 +1,7 @@
 import { finnesFraFor, finnkode, gateadresse, hentEndringer, iDag, lagreEndring, tilFil } from './annonser'
 import { formaterTall, lesTall } from './format'
 import { finnAdresse, type Adressetreff } from './kartverket'
-import type { Leilighet, Parkering } from './typer'
+import type { Eierform, Leilighet, Parkering } from './typer'
 import { dato, esc, kroner } from './visning'
 
 const TALLFELT = [
@@ -18,6 +18,12 @@ const PARKERING: [Parkering, string][] = [
   ['ja', 'Har plass'],
   ['kan_kjopes', 'Plass kan kjøpes'],
   ['nei', 'Ikke parkering'],
+]
+
+const EIERFORM: [Eierform, string][] = [
+  ['ukjent', 'Ukjent'],
+  ['selveier', 'Selveier'],
+  ['andel', 'Andel (borettslag)'],
 ]
 
 /** Vinduet der annonser legges til, rettes, merkes som solgt og lastes ned. */
@@ -60,6 +66,7 @@ export function lagAnnonsepanel(hent: () => Leilighet[], vedLagret: () => void) 
         <label>Lenke til annonsen på FINN<input name="finn" type="url" inputmode="url" autocomplete="off" value="${esc(l?.finn ?? '')}" /></label>
         <label>Adresse<input name="adresse" autocomplete="off" value="${esc(l?.adresse ?? '')}" /></label>
         ${TALLFELT.map(([felt, navn]) => `<label class="kort-felt">${navn}<input name="${felt}" inputmode="numeric" autocomplete="off" placeholder="Ukjent" value="${l?.[felt] == null ? '' : formaterTall(l[felt])}" /></label>`).join('')}
+        <label class="kort-felt">Eierform<select name="eierform">${EIERFORM.map(([v, t]) => `<option value="${v}"${v === (l?.eierform ?? 'ukjent') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="kort-felt">Parkering<select name="parkering">${PARKERING.map(([v, t]) => `<option value="${v}"${v === (l?.parkering ?? 'ukjent') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <p class="hint">La felt stå tomme hvis du ikke vet.</p>
         <div class="adressevalg" hidden></div>
@@ -143,6 +150,7 @@ export function lagAnnonsepanel(hent: () => Leilighet[], vedLagret: () => void) 
       const skrevet = {
         adresse,
         finn,
+        eierform: verdi('eierform') as Eierform,
         parkering: verdi('parkering') as Parkering,
         ...(Object.fromEntries(TALLFELT.map(([felt]) => [felt, lesTall(verdi(felt))])) as Pick<
           Leilighet,

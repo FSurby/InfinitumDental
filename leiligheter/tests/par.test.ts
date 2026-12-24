@@ -28,6 +28,10 @@ describe('fellesgjeld', () => {
     expect(vedKjop(stor)).toBe(4_001_978)
     expect(vedKjop(lag({ fellesgjeld: 0 }))).toBe(7_000_000)
   })
+  it('gjelder ikke en selveier, som betales i sin helhet', () => {
+    expect(vedKjop(lag({ eierform: 'selveier' }))).toBe(7_000_000)
+    expect(vedKjop(lag({ eierform: 'andel' }))).toBeNull()
+  })
   it('er ukjent når tallet mangler, også for paret', () => {
     expect(vedKjop(lag({}))).toBeNull()
     expect(samletVedKjop({ stor, liten: liten(), avstand: 0 })).toBeNull()

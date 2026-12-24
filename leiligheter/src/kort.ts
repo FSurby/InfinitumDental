@@ -2,16 +2,26 @@ import { bussNaer, gangtid } from './buss'
 import type { Leilighet, Par, Type } from './typer'
 import {
   dato, esc, finnLenke, gangrute, kroner, parAvstand, parkeringTekst, samledeFelleskostnader, samletPris,
-  samletVedKjop, vedKjop,
+  samletVedKjopTekst, vedKjop,
 } from './visning'
+
+const EIERFORM = { selveier: 'Selveier', andel: 'Andelsleilighet', ukjent: 'Eierform: ukjent' }
+
+/** Når det ikke er noen kjent fellesgjeld å trekke fra. */
+function eierTekst(l: Leilighet): string {
+  const navn = EIERFORM[l.eierform ?? 'ukjent']
+  if (l.fellesgjeld === 0) return `${navn}, ingen fellesgjeld`
+  return l.eierform === 'andel' ? `${navn}, fellesgjeld ukjent` : navn
+}
 
 function prisHtml(l: Leilighet): string {
   const kontant = vedKjop(l)
   if (!l.fellesgjeld || kontant === null) {
     return `<p class="pris">Totalt: ${kroner(l.totalpris)}</p>
-      <p>${l.fellesgjeld === 0 ? 'Ingen fellesgjeld' : 'Fellesgjeld: ukjent'}</p>`
+      <p>${eierTekst(l)}</p>`
   }
   return `<p class="pris">Ved kjøp: ${kroner(kontant)}</p>
+      <p>${EIERFORM[l.eierform ?? 'ukjent']}</p>
       <p>Fellesgjeld: ${kroner(l.fellesgjeld)}</p>
       <p>Totalt: ${kroner(l.totalpris)}</p>`
 }
@@ -58,7 +68,7 @@ const bussHtml = (liten: Leilighet) =>
 const innhold = (par: Par, kanEndres: boolean) => `
     <dl class="samlet">
       <div><dt>Samlet pris</dt><dd>${kroner(samletPris(par))}</dd></div>
-      ${samletVedKjop(par) === null ? '' : `<div><dt>Betales ved kjøp</dt><dd>${kroner(samletVedKjop(par))}</dd></div>`}
+      ${samletVedKjopTekst(par) === null ? '' : `<div><dt>Betales ved kjøp</dt><dd>${samletVedKjopTekst(par)}</dd></div>`}
       <div><dt>Felleskostnader per måned</dt><dd>${kroner(samledeFelleskostnader(par))}</dd></div>
       <div><dt>Avstand i luftlinje</dt><dd>${parAvstand(par)}</dd></div>
     </dl>
