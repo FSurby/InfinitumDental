@@ -8,6 +8,7 @@ const TALLFELT = [
   ['kvm', 'Størrelse, m²'],
   ['soverom', 'Soverom'],
   ['totalpris', 'Totalpris, kr'],
+  ['fellesgjeld', 'Fellesgjeld, kr'],
   ['felleskostnader', 'Felleskostnader per måned, kr'],
   ['etasje', 'Etasje'],
 ] as const
@@ -110,6 +111,10 @@ export function lagAnnonsepanel(hent: () => Leilighet[], vedLagret: () => void) 
       const finn = verdi('finn')
       if (!finnkode(finn)) return si('Lenken må være til en annonse på finn.no.')
       if (!adresse) return si('Skriv inn adressen.')
+
+      const gjeld = lesTall(verdi('fellesgjeld'))
+      const total = lesTall(verdi('totalpris'))
+      if (gjeld !== null && total !== null && gjeld > total) return si('Fellesgjelden kan ikke være høyere enn totalprisen.')
 
       const alle = hent()
       const fraFor = l ?? finnesFraFor({ adresse, finn }, alle)

@@ -6,11 +6,16 @@ import type { Leilighet, Par, Parkering, Sortering } from './typer'
 export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-export const kroner = (n: number | null) => (n === null ? 'Ukjent' : `${formaterTall(n)} kr`)
+export const kroner = (n: number | null) => (n === null ? 'Ukjent' : `${formaterTall(n)}\u00a0kr`)
 
 /** Er ett av tallene ukjent, er summen også ukjent. */
 const sum = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b)
 export const samletPris = (p: Par) => sum(p.stor.totalpris, p.liten.totalpris)
+
+/** Det kjøperen må ha ved kjøpet: innskudd og omkostninger, uten fellesgjelden. */
+export const vedKjop = (l: Leilighet) =>
+  l.totalpris === null || l.fellesgjeld == null ? null : l.totalpris - l.fellesgjeld
+export const samletVedKjop = (p: Par) => sum(vedKjop(p.stor), vedKjop(p.liten))
 export const samledeFelleskostnader = (p: Par) => sum(p.stor.felleskostnader, p.liten.felleskostnader)
 
 export const parkeringTekst: Record<Parkering, string> = {

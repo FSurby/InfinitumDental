@@ -10,7 +10,7 @@ import { fraParametre, tilParametre } from '../src/lagring'
 import { beregn, finnPar, passer } from '../src/par'
 import { startverdier } from '../src/startverdier'
 import type { Leilighet } from '../src/typer'
-import { finnLenke, parAvstand, samledeFelleskostnader, sorter } from '../src/visning'
+import { finnLenke, parAvstand, samledeFelleskostnader, sorter, samletVedKjop, vedKjop } from '../src/visning'
 
 const annonser = data as Leilighet[]
 
@@ -21,6 +21,19 @@ const lag = (endring: Partial<Leilighet>): Leilighet => ({
 })
 const liten = (endring: Partial<Leilighet> = {}) =>
   lag({ id: 2, kvm: 40, soverom: 1, totalpris: 3_500_000, ...endring })
+
+describe('fellesgjeld', () => {
+  const stor = lag({ totalpris: 7_901_978, fellesgjeld: 3_900_000 })
+  it('trekkes fra det som betales ved kjøp', () => {
+    expect(vedKjop(stor)).toBe(4_001_978)
+    expect(vedKjop(lag({ fellesgjeld: 0 }))).toBe(7_000_000)
+  })
+  it('er ukjent når tallet mangler, også for paret', () => {
+    expect(vedKjop(lag({}))).toBeNull()
+    expect(samletVedKjop({ stor, liten: liten(), avstand: 0 })).toBeNull()
+    expect(samletVedKjop({ stor, liten: liten({ fellesgjeld: 1_000_000 }), avstand: 0 })).toBe(6_501_978)
+  })
+})
 
 describe('avstand', () => {
   it('er 0 for samme punkt og 111,2 m per tusendels breddegrad', () => {

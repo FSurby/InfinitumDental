@@ -2,7 +2,19 @@ import { bussNaer, gangtid } from './buss'
 import type { Leilighet, Par, Type } from './typer'
 import {
   dato, esc, finnLenke, gangrute, kroner, parAvstand, parkeringTekst, samledeFelleskostnader, samletPris,
+  samletVedKjop, vedKjop,
 } from './visning'
+
+function prisHtml(l: Leilighet): string {
+  const kontant = vedKjop(l)
+  if (!l.fellesgjeld || kontant === null) {
+    return `<p class="pris">Totalt: ${kroner(l.totalpris)}</p>
+      <p>${l.fellesgjeld === 0 ? 'Ingen fellesgjeld' : 'Fellesgjeld: ukjent'}</p>`
+  }
+  return `<p class="pris">Ved kjøp: ${kroner(kontant)}</p>
+      <p>Fellesgjeld: ${kroner(l.fellesgjeld)}</p>
+      <p>Totalt: ${kroner(l.totalpris)}</p>`
+}
 
 function leilighetHtml(l: Leilighet, type: Type, kanEndres = true): string {
   const fakta = [
@@ -17,7 +29,7 @@ function leilighetHtml(l: Leilighet, type: Type, kanEndres = true): string {
         ${kanEndres ? `<button type="button" class="lenke" data-rett="${l.id}" aria-label="Endre ${esc(l.adresse)}">Endre</button>` : ''}</h2>
       <p class="adresse">${esc(l.adresse)}</p>
       <p>${fakta.join(', ')}</p>
-      <p class="pris">${kroner(l.totalpris)}</p>
+      ${prisHtml(l)}
       <p>Felles: ${l.felleskostnader === null ? 'ukjent' : `${kroner(l.felleskostnader)}/md.`}</p>
       <p class="parkering ${l.parkering}">${parkeringTekst[l.parkering]}</p>
       <p class="hint">Sjekket ${dato(l.sistSjekket)}</p>
@@ -46,6 +58,7 @@ const bussHtml = (liten: Leilighet) =>
 const innhold = (par: Par, kanEndres: boolean) => `
     <dl class="samlet">
       <div><dt>Samlet pris</dt><dd>${kroner(samletPris(par))}</dd></div>
+      ${samletVedKjop(par) === null ? '' : `<div><dt>Betales ved kjøp</dt><dd>${kroner(samletVedKjop(par))}</dd></div>`}
       <div><dt>Felleskostnader per måned</dt><dd>${kroner(samledeFelleskostnader(par))}</dd></div>
       <div><dt>Avstand i luftlinje</dt><dd>${parAvstand(par)}</dd></div>
     </dl>

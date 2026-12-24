@@ -8,7 +8,10 @@ export interface Leilighet {
   lon: number | null
   kvm: number | null
   soverom: number | null
+  /** Med fellesgjeld og omkostninger. */
   totalpris: number | null
+  /** Del av totalprisen som ligger i borettslaget og betales ned over felleskostnadene. Mangler feltet, er den ukjent. */
+  fellesgjeld?: number | null
   felleskostnader: number | null
   etasje: number | null
   parkering: Parkering
