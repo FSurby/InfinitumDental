@@ -193,8 +193,11 @@ describe('buss', () => {
   it('begrenser bare den lille, og følger med i lenken', () => {
     const t = startverdier()
     t.liten.maksBuss = 5
-    expect(annonser.filter((l) => passer(l, t.liten)).map((l) => l.id)).toEqual([14, 15, 19, 20, 21])
-    expect(annonser.filter((l) => passer(l, t.stor))).toHaveLength(13)
+    const uten = startverdier()
+    const smaa = annonser.filter((l) => l.id <= 32 && passer(l, t.liten)).map((l) => l.id)
+    expect(smaa).toEqual([14, 15, 19, 20, 21])
+    // Den store skal gi samme treff som uten bussgrense, uansett hvor mange annonser som legges til.
+    expect(annonser.filter((l) => passer(l, t.stor))).toEqual(annonser.filter((l) => passer(l, uten.stor)))
     expect(fraParametre(tilParametre(t))).toEqual(t)
   })
   it('foreslår lengre gangtid når bussen stopper alle', () => {
