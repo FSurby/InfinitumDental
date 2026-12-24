@@ -55,8 +55,10 @@ export function lagPanel(panel: HTMLElement, t: Tilstand, vedEndring: () => void
     <label class="avkryss"><input type="checkbox" id="uten-par" /> Vis også de uten par</label>
     <p id="uten-plassering" class="hint" hidden></p>
     <div class="handlinger">
+      <button type="button" class="knapp" id="aapne-annonser">Annonser: legg til og endre</button>
       <button type="button" class="lett" id="nullstill">Tilbake til startverdiene</button>
       <button type="button" class="lett" id="kopier">Kopier lenke med filtrene</button>
+      <button type="button" class="lett" id="kopier-enkel">Kopier lenke til enkel visning</button>
     </div>
     <button type="button" id="lukk">Vis kartet</button>`
 

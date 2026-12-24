@@ -59,3 +59,6 @@ export function sorter(par: Par[], etter: Sortering): Par[] {
       mellom(a.avstand, b.avstand),
   )
 }
+
+const datoformat = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+export const dato = (iso: string) => datoformat.format(new Date(iso)).replaceAll(' ', '\u00a0')

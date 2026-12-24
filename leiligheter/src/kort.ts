@@ -1,11 +1,9 @@
 import type { Leilighet, Par, Type } from './typer'
 import {
-  esc, finnLenke, gangrute, kroner, parAvstand, parkeringTekst, samledeFelleskostnader, samletPris,
+  dato, esc, finnLenke, gangrute, kroner, parAvstand, parkeringTekst, samledeFelleskostnader, samletPris,
 } from './visning'
 
-const dato = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-
-function leilighetHtml(l: Leilighet, type: Type): string {
+function leilighetHtml(l: Leilighet, type: Type, kanEndres = true): string {
   const fakta = [
     l.kvm === null ? 'Ukjent størrelse' : `${l.kvm}\u00a0m²`,
     l.soverom === null ? 'ukjent antall soverom' : `${l.soverom}\u00a0soverom`,
@@ -20,9 +18,10 @@ function leilighetHtml(l: Leilighet, type: Type): string {
       <p class="pris">${kroner(l.totalpris)}</p>
       <p>Felles: ${l.felleskostnader === null ? 'ukjent' : `${kroner(l.felleskostnader)}/md.`}</p>
       <p class="parkering ${l.parkering}">${parkeringTekst[l.parkering]}</p>
-      <p class="hint">Sjekket ${dato.format(new Date(l.sistSjekket)).replaceAll(' ', '\u00a0')}</p>
+      <p class="hint">Sjekket ${dato(l.sistSjekket)}</p>
       ${l.omtrentligPlassering ? '<p class="hint">Omtrentlig plassering</p>' : ''}
       ${lenke ? `<a class="knapp" href="${esc(lenke)}" target="_blank" rel="noopener noreferrer" aria-label="Se bilder på FINN av ${esc(l.adresse)}">Se bilder på FINN</a>` : ''}
+      ${kanEndres ? `<button type="button" class="lenke" data-rett="${l.id}" aria-label="Endre ${esc(l.adresse)}">Endre</button>` : ''}
     </section>`
 }
 
@@ -34,6 +33,23 @@ export interface Blaing {
   nr: number
   av: number
 }
+
+const innhold = (par: Par, kanEndres: boolean) => `
+    <dl class="samlet">
+      <div><dt>Samlet pris</dt><dd>${kroner(samletPris(par))}</dd></div>
+      <div><dt>Felleskostnader per måned</dt><dd>${kroner(samledeFelleskostnader(par))}</dd></div>
+      <div><dt>Avstand i luftlinje</dt><dd>${parAvstand(par)}</dd></div>
+    </dl>
+    <div class="boliger">${leilighetHtml(par.stor, 'stor', kanEndres)}${leilighetHtml(par.liten, 'liten', kanEndres)}</div>
+    ${par.avstand < 1 ? '' : `<a class="gangrute" href="${esc(gangrute(par.stor, par.liten))}" target="_blank" rel="noopener noreferrer">Se gangruten i Google Maps</a>`}`
+
+/** Kortet i den enkle visningen: blar gjennom alle parene. */
+export const enkelKort = (par: Par, nr: number, av: number) => `
+    <header class="kort-topp stor-bla">
+      <button type="button" class="knapp" data-bla="-1">Forrige</button>
+      <p>Par ${nr} av ${av}</p>
+      <button type="button" class="knapp" data-bla="1">Neste</button>
+    </header>${innhold(par, false)}`
 
 export function parKort(par: Par, bla: Blaing): string {
   const hva = bla.type === 'stor' ? 'store' : 'små'
@@ -47,14 +63,7 @@ export function parKort(par: Par, bla: Blaing): string {
           : '<p>Ett par</p>'
       }
       ${LUKK}
-    </header>
-    <dl class="samlet">
-      <div><dt>Samlet pris</dt><dd>${kroner(samletPris(par))}</dd></div>
-      <div><dt>Felleskostnader per måned</dt><dd>${kroner(samledeFelleskostnader(par))}</dd></div>
-      <div><dt>Avstand i luftlinje</dt><dd>${parAvstand(par)}</dd></div>
-    </dl>
-    <div class="boliger">${leilighetHtml(par.stor, 'stor')}${leilighetHtml(par.liten, 'liten')}</div>
-    ${par.avstand < 1 ? '' : `<a class="gangrute" href="${esc(gangrute(par.stor, par.liten))}" target="_blank" rel="noopener noreferrer">Se gangruten i Google Maps</a>`}`
+    </header>${innhold(par, true)}`
 }
 
 export function enkeltKort(l: Leilighet, type: Type): string {

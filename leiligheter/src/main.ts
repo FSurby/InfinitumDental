@@ -1,12 +1,14 @@
 import '@fontsource-variable/figtree/wght.css'
 import './stil.css'
+import { hentEndringer, slaaSammen } from './annonser'
+import { lagAnnonsepanel } from './annonsepanel'
 import { FilKilde, type Datakilde } from './datakilde'
 import { lagPanel } from './filterpanel'
 import { antall } from './format'
 import { finnForslag } from './forslag'
 import { Kart } from './kart'
-import { enkeltKort, parKort } from './kort'
-import { hentTilstand, lagreTilstand } from './lagring'
+import { enkelKort, enkeltKort, parKort } from './kort'
+import { enkelLenke, erEnkel, hentTilstand, lagreTilstand } from './lagring'
 import { listeHtml, parNokkel } from './liste'
 import { beregn, type Resultat } from './par'
 import { startverdier } from './startverdier'
@@ -21,6 +23,10 @@ const visFeil = (melding: string) => {
   feil.textContent = melding
   feil.hidden = false
 }
+
+/** Visningen uten filtre og innstillinger. */
+const enkel = erEnkel()
+document.body.classList.toggle('enkel', enkel)
 
 const kilde: Datakilde = new FilKilde()
 const tilstand = hentTilstand()
@@ -40,6 +46,7 @@ const kart = new Kart(finn('kart'), {
 
 /** Parene til den valgte leiligheten, nærmeste først. */
 function parTilValgt(): Par[] {
+  if (enkel) return sorter(resultat.par, tilstand.sortering)
   if (!valg) return []
   const { id, type } = valg
   return sorter(resultat.par.filter((p) => p[type].id === id), 'avstand')
@@ -47,12 +54,13 @@ function parTilValgt(): Par[] {
 
 function valgtPar(): Par | null {
   const v = valg
-  return parTilValgt().find((p) => p[motsatt(v!.type)].id === v!.partner) ?? null
+  if (!v) return null
+  return parTilValgt().find((p) => p[v.type].id === v.id && p[motsatt(v.type)].id === v.partner) ?? null
 }
 
 function velg(id: number, type: Type, partner?: number) {
   valg = { id, type, partner: null }
-  valg.partner = partner ?? parTilValgt()[0]?.[motsatt(type)].id ?? null
+  valg.partner = partner ?? parTilValgt().find((p) => p[type].id === id)?.[motsatt(type)].id ?? null
   visKort()
   const kort = finn('kort')
   kort.scrollTop = 0
@@ -62,7 +70,7 @@ function velg(id: number, type: Type, partner?: number) {
 }
 
 function lukkKort() {
-  if (!valg) return
+  if (!valg || enkel) return
   valg = null
   visKort()
 }
@@ -71,8 +79,9 @@ function bla(steg: number) {
   const par = parTilValgt()
   const naa = par.indexOf(valgtPar()!)
   const neste = par[(naa + steg + par.length) % par.length]!
-  valg!.partner = neste[motsatt(valg!.type)].id
+  valg = { ...valg!, id: neste[valg!.type].id, partner: neste[motsatt(valg!.type)].id }
   visKort()
+  if (enkel) finn('kort').scrollTop = 0
   finn('kort').querySelector<HTMLElement>(`[data-bla="${steg}"]`)?.focus({ preventScroll: true })
   kart.visPar(neste, finn('kort').offsetHeight)
 }
@@ -80,7 +89,7 @@ function bla(steg: number) {
 function visKort() {
   const kort = finn('kort')
   const alene = valg !== null && resultat.synlige.find((s) => s.leilighet.id === valg!.id && s.type === valg!.type)
-  const mulige = parTilValgt()
+  const mulige = valg ? parTilValgt() : []
   let par = valgtPar()
   if (!par && mulige[0]) {
     // Partneren passet ikke lenger. Vis den nærmeste som gjør det.
@@ -89,7 +98,9 @@ function visKort() {
   }
 
   if (par) {
-    kort.innerHTML = parKort(par, { type: motsatt(valg!.type), nr: mulige.indexOf(par) + 1, av: mulige.length })
+    kort.innerHTML = enkel
+      ? enkelKort(par, mulige.indexOf(par) + 1, mulige.length)
+      : parKort(par, { type: motsatt(valg!.type), nr: mulige.indexOf(par) + 1, av: mulige.length })
     kart.velg([par.stor.id, par.liten.id], par)
   } else if (alene) {
     kort.innerHTML = enkeltKort(alene.leilighet, alene.type)
@@ -112,6 +123,10 @@ function visTomt() {
   tomt.hidden = resultat.par.length > 0
   tomt.replaceChildren()
   if (!tomt.hidden) {
+    if (enkel) {
+      tomt.textContent = 'Det er ingen leiligheter å vise akkurat nå.'
+      return
+    }
     const forslag = finnForslag(leiligheter, tilstand)
     const overskrift = document.createElement('strong')
     overskrift.textContent = 'Ingen par passer filtrene'
@@ -150,7 +165,7 @@ function oppdater() {
   visListe()
   visKort()
   visTomt()
-  lagreTilstand(tilstand)
+  if (!enkel) lagreTilstand(tilstand)
 }
 
 let visPanel = () => {}
@@ -175,26 +190,43 @@ const settListe = (aapen: boolean) => {
 }
 
 try {
-  leiligheter = await kilde.hent()
+  const fil = await kilde.hent()
+  leiligheter = slaaSammen(fil, hentEndringer())
   visPanel = lagPanel(finn('panel'), tilstand, oppdater)
-  if (matchMedia('(min-width: 1500px)').matches) settListe(true)
+  if (!enkel && matchMedia('(min-width: 1500px)').matches) settListe(true)
   oppdater()
   kart.visAlt(resultat.synlige)
+  const forste = parTilValgt()[0]
+  if (enkel && forste) velg(forste.stor.id, 'stor', forste.liten.id)
+
+  const annonser = lagAnnonsepanel(
+    () => leiligheter,
+    () => {
+      leiligheter = slaaSammen(fil, hentEndringer())
+      oppdater()
+    },
+  )
+  finn('aapne-annonser').addEventListener('click', () => annonser.aapne())
 
   finn('aapne').addEventListener('click', () => settPanel(true))
   finn('lukk').addEventListener('click', () => settPanel(false))
   finn('nullstill').addEventListener('click', () => settTilstand(startverdier()))
-  finn('kopier').addEventListener('click', async () => {
-    const knapp = finn('kopier')
+  const kopier = (id: string, lenke: () => string) => {
+    const knapp = finn(id)
     const tekst = knapp.textContent
-    try {
-      await navigator.clipboard.writeText(location.href)
-      knapp.textContent = 'Lenken er kopiert'
-    } catch {
-      knapp.textContent = 'Kopier adressen øverst i nettleseren'
-    }
-    setTimeout(() => (knapp.textContent = tekst), 3000)
-  })
+    knapp.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(lenke())
+        knapp.textContent = 'Lenken er kopiert'
+      } catch {
+        // Nettleseren nekter kopiering. Vis lenken, så den kan kopieres for hånd.
+        prompt('Kopier lenken:', lenke())
+      }
+      setTimeout(() => (knapp.textContent = tekst), 3000)
+    })
+  }
+  kopier('kopier', () => location.href)
+  kopier('kopier-enkel', () => enkelLenke(tilstand))
   finn('aapne-liste').addEventListener('click', () => {
     settListe(Boolean(finn('liste').hidden))
     if (!finn('liste').hidden) finn('lukk-liste').focus()
@@ -219,6 +251,7 @@ try {
   finn('kort').addEventListener('click', (e) => {
     const knapp = (e.target as HTMLElement).closest<HTMLElement>('button')
     if (knapp?.dataset.bla) bla(Number(knapp.dataset.bla))
+    else if (knapp?.dataset.rett) annonser.rett(Number(knapp.dataset.rett))
     else if (knapp?.dataset.lukk !== undefined) lukkKort()
   })
   document.addEventListener('keydown', (e) => {

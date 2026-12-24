@@ -71,6 +71,15 @@ export function hentTilstand(): Tilstand {
   }
 }
 
+/** Lenken til den enkle visningen, med filtrene slik de er nå. */
+export function enkelLenke(t: Tilstand): string {
+  const p = tilParametre(t)
+  p.set('visning', 'enkel')
+  return `${location.origin}${location.pathname}?${p}`
+}
+
+export const erEnkel = () => new URLSearchParams(location.search).get('visning') === 'enkel'
+
 export function lagreTilstand(t: Tilstand) {
   const tekst = tilParametre(t).toString()
   history.replaceState(null, '', `${location.pathname}?${tekst}`)

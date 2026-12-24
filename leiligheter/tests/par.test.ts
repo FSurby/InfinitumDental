@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import data from '../public/leiligheter.json'
+import { finnesFraFor, finnkode, gateadresse, slaaSammen, tilFil } from '../src/annonser'
 import { luftlinje, sammeBygg } from '../src/avstand'
 import { lesTall } from '../src/format'
 import { finnForslag } from '../src/forslag'
@@ -173,6 +174,30 @@ describe('kortet', () => {
     expect(finnLenke(lag({ finn: 'https://finn.no.eksempel.com/' }))).toBeNull()
     expect(finnLenke(annonser[0]!)).toBe(annonser[0]!.finn)
   })
+})
+
+describe('annonser', () => {
+  const lenke = (type: string, kode: number) => `https://www.finn.no/realestate/${type}/ad.html?finnkode=${kode}`
+  it('kjenner igjen en vanlig annonse på FINN-koden, også når adressen er skrevet litt annerledes', () => {
+    expect(finnesFraFor({ adresse: 'Idrettsgata 34, Lørenskog', finn: lenke('homes', 467365662) }, annonser)?.id).toBe(11)
+    expect(finnesFraFor({ adresse: 'Idrettsgata 34', finn: lenke('homes', 999999999) }, annonser)).toBeNull()
+  })
+  it('blander ikke leiligheter i samme prosjekt', () => {
+    const finn = lenke('project', 320745382)
+    expect(finnesFraFor({ adresse: 'ingvald kristiansens gate 17 (K602)', finn }, annonser)?.id).toBe(21)
+    expect(finnesFraFor({ adresse: 'Ingvald Kristiansens gate 17 (B101)', finn }, annonser)).toBeNull()
+  })
+  it('leser FINN-koden bare fra finn.no', () => {
+    expect(finnkode('https://www.finn.no/realestate/homes/ad.html?x=1&finnkode=123456789')).toBe('123456789')
+    expect(finnkode('https://eksempel.no/?finnkode=123456789')).toBeNull()
+  })
+  it('finner gateadressen', () => expect(gateadresse('Storgata 5B (H0301), 1473 Lørenskog')).toBe('Storgata 5B'))
+  it('lar nettleserens endringer gå foran, til filen er sjekket senere', () => {
+    const endret = lag({ totalpris: 1, sistSjekket: '2026-12-24' })
+    expect(slaaSammen([lag({})], [endret])[0]!.totalpris).toBe(1)
+    expect(slaaSammen([lag({ sistSjekket: '2026-12-25' })], [endret])[0]!.totalpris).toBe(7_000_000)
+  })
+  it('eksporterer en fil som kan leses inn igjen', () => expect(JSON.parse(tilFil(annonser))).toEqual(annonser))
 })
 
 it('leser tall med mellomrom', () => {
