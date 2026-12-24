@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import data from '../public/leiligheter.json'
 import { luftlinje, sammeBygg } from '../src/avstand'
 import { lesTall } from '../src/format'
-import { grupper } from '../src/gruppering'
+import { finnForslag } from '../src/forslag'
+import { dekker, gjorPlass, grupper } from '../src/gruppering'
+import { fraParametre, tilParametre } from '../src/lagring'
 import { beregn, finnPar, passer } from '../src/par'
 import { startverdier } from '../src/startverdier'
 import type { Leilighet } from '../src/typer'
+import { finnLenke, parAvstand, samledeFelleskostnader, sorter } from '../src/visning'
 
 const annonser = data as Leilighet[]
 
@@ -91,6 +94,84 @@ describe('gruppering', () => {
   it('samler merker som dekker hverandre, og lar resten stå', () => {
     const ut = grupper([boks(1, 0), boks(2, 60), boks(3, 400)], { bredde: 60, hoyde: 60 })
     expect(ut.map((b) => b.innhold)).toEqual([[1, 2], [3]])
+  })
+})
+
+it('har ingen grupper igjen når kartet er zoomet helt inn', () => {
+  const piksler = (l: Leilighet) => {
+    const verden = 512 * 2 ** 19.5
+    const r = (l.lat! * Math.PI) / 180
+    return { x: ((l.lon! + 180) / 360) * verden, y: ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * verden }
+  }
+  const bygg = Map.groupBy(annonser, (l) => `${l.lat},${l.lon}`)
+  const bokser = [...bygg.values()].map((b) => ({ ...piksler(b[0]!), bredde: 134, hoyde: 56 * b.length, innhold: b }))
+  expect(grupper(bokser, { bredde: 104, hoyde: 80 })).toHaveLength(bygg.size)
+})
+
+it('flytter andre merker vekk fra det valgte paret', () => {
+  const boks = (id: number, x: number) => ({ x, y: 100, bredde: 100, hoyde: 50, innhold: [id] })
+  const fast = boks(9, 0)
+  const ut = gjorPlass([boks(1, 0), boks(2, 30), boks(3, 400)], [fast], { bredde: 60, hoyde: 60 })
+  expect(ut.some((b) => dekker(b, fast))).toBe(false)
+  expect(ut.flatMap((b) => b.innhold).sort()).toEqual([1, 2, 3])
+})
+
+describe('forslag ved null par', () => {
+  it('foreslår minste avstand som gir par', () => {
+    const f = finnForslag([lag({}), liten({ lat: 59.923 }), liten({ id: 3, lat: 59.923 })], startverdier())!
+    expect(f.tekst).toBe('Øk avstanden til 350 meter for å få 2 par')
+    expect(f.tilstand.maksAvstand).toBe(350)
+  })
+  it('foreslår pris når det er prisen som stopper, uten å røre det andre filteret', () => {
+    const t = startverdier()
+    const f = finnForslag([lag({}), liten({ totalpris: 4_120_000 })], t)!
+    expect(f.tilstand.liten.pris.til).toBe(4_150_000)
+    expect(f.tilstand.stor).toEqual(t.stor)
+    expect(t).toEqual(startverdier())
+  })
+  it('sier fra når ingen enkelt endring hjelper', () => {
+    expect(finnForslag([lag({ totalpris: 9_000_000 }), liten({ totalpris: 5_000_000 })], startverdier())).toBeNull()
+  })
+  it('lover aldri et annet antall par enn det blir', () => {
+    const t = startverdier()
+    t.maksAvstand = 0
+    t.stor.pris.til = 5_000_000
+    const f = finnForslag(annonser, t)!
+    expect(beregn(annonser, f.tilstand).par).toHaveLength(f.antallPar)
+  })
+})
+
+describe('adressen', () => {
+  it('bevarer alle filtre', () => {
+    const t = startverdier()
+    t.stor.kvm = { fra: null, til: 120 }
+    t.liten.parkering = 'maa_ha'
+    t.liten.visUkjentParkering = false
+    t.maksAvstand = 0
+    t.visUtenPar = true
+    t.sortering = 'maaned'
+    expect(fraParametre(new URLSearchParams(tilParametre(t).toString()))).toEqual(t)
+  })
+  it('bruker startverdien når noe er ugyldig', () => {
+    expect(fraParametre(new URLSearchParams('stor_m2=tull&stor_soverom=99&avstand=-5&sorter=x'))).toEqual(startverdier())
+  })
+})
+
+describe('kortet', () => {
+  it('sier at summen er ukjent når ett av tallene mangler', () => {
+    expect(samledeFelleskostnader({ stor: lag({}), liten: liten({ felleskostnader: 2000 }), avstand: 0 })).toBeNull()
+  })
+  it('merker omtrentlig avstand', () => {
+    expect(parAvstand({ stor: lag({ omtrentligPlassering: true }), liten: liten(), avstand: 84.4 })).toBe('Ca. 84 meter')
+  })
+  it('sorterer ukjent månedskostnad sist', () => {
+    const p = (f: number | null) => ({ stor: lag({ felleskostnader: f }), liten: liten({ felleskostnader: 1 }), avstand: 0 })
+    expect(sorter([p(null), p(9), p(3)], 'maaned').map((x) => x.stor.felleskostnader)).toEqual([3, 9, null])
+  })
+  it('slipper bare gjennom lenker til FINN', () => {
+    expect(finnLenke(lag({ finn: 'javascript:alert(1)' }))).toBeNull()
+    expect(finnLenke(lag({ finn: 'https://finn.no.eksempel.com/' }))).toBeNull()
+    expect(finnLenke(annonser[0]!)).toBe(annonser[0]!.finn)
   })
 })
 

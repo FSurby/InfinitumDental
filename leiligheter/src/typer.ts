@@ -36,12 +36,15 @@ export interface Filter {
   visUkjentParkering: boolean
 }
 
+export type Sortering = 'pris' | 'avstand' | 'maaned'
+
 export interface Tilstand {
   stor: Filter
   liten: Filter
   /** Meter i luftlinje. 0 betyr samme bygg. */
   maksAvstand: number
   visUtenPar: boolean
+  sortering: Sortering
 }
 
 export interface Par {

@@ -17,6 +17,7 @@ export const startverdier = (): Tilstand => ({
   },
   maksAvstand: 200,
   visUtenPar: false,
+  sortering: 'pris',
 })
 
 export const STEDER = [

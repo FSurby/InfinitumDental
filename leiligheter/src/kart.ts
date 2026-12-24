@@ -1,11 +1,12 @@
-import { LngLatBounds, Map as MapLibreKart, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import { LngLatBounds, Map as MapLibreKart, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { harPlassering } from './avstand'
 import { antall, kortPris } from './format'
-import { grupper, type Boks } from './gruppering'
+import { dekker, gjorPlass, grupper, type Boks } from './gruppering'
 import type { SynligLeilighet } from './par'
 import { STEDER } from './startverdier'
+import type { Par } from './typer'
 
 setWorkerUrl(new URL(workerUrl, location.href).href)
 
@@ -22,7 +23,16 @@ export class Kart {
   private synlige: SynligLeilighet[] = []
   private steder: { lat: number; lon: number; navn: HTMLElement }[] = []
 
-  constructor(element: HTMLElement, vedFeil: (melding: string) => void) {
+  private valgt: { ider: number[]; par: Par | null } = { ider: [], par: null }
+
+  constructor(
+    element: HTMLElement,
+    private readonly ved: {
+      feil: (melding: string) => void
+      trykk: (s: SynligLeilighet) => void
+      trykkUtenfor: () => void
+    },
+  ) {
     const grenser = new LngLatBounds()
     for (const s of STEDER) grenser.extend([s.lon, s.lat])
 
@@ -36,7 +46,7 @@ export class Kart {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: { compact: false },
+      attributionControl: false,
       locale: {
         'NavigationControl.ZoomIn': 'Zoom inn',
         'NavigationControl.ZoomOut': 'Zoom ut',
@@ -46,9 +56,34 @@ export class Kart {
     this.kart.touchZoomRotate.disableRotation()
     this.kart.addControl(new NavigationControl({ showCompass: false }), 'top-right')
 
+    this.kart.addControl(
+      {
+        onAdd: () => {
+          const boks = document.createElement('div')
+          boks.className = 'maplibregl-ctrl maplibregl-ctrl-group'
+          boks.innerHTML = `<button type="button" class="vis-alt" title="Vis hele området" aria-label="Vis hele området">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>
+          </button>`
+          boks.firstElementChild!.addEventListener('click', () => this.visAlt(this.synlige, true))
+          return boks
+        },
+        onRemove: () => {},
+      },
+      'top-right',
+    )
+
     let klart = false
     this.kart.on('load', () => (klart = true))
     this.kart.once('style.load', () => {
+      this.kart.addSource('strek', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      this.kart.addLayer({
+        id: 'strek',
+        type: 'line',
+        source: 'strek',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': '#16202b', 'line-width': 5 },
+      })
+      this.tegnStrek()
       // Stilen er blek med vilje. Gatenavnene må likevel kunne leses.
       for (const lag of this.kart.getStyle().layers) {
         if (lag.type !== 'symbol' || !lag.id.startsWith('highway-name')) continue
@@ -58,8 +93,9 @@ export class Kart {
     })
     this.kart.on('error', (e) => {
       console.error(e.error)
-      if (!klart) vedFeil('Kartet kunne ikke lastes. Sjekk nettforbindelsen og last siden på nytt.')
+      if (!klart) this.ved.feil('Kartet kunne ikke lastes. Sjekk nettforbindelsen og last siden på nytt.')
     })
+    this.kart.on('click', () => this.ved.trykkUtenfor())
     this.kart.on('moveend', () => this.tegn())
 
     for (const s of STEDER) {
@@ -75,16 +111,42 @@ export class Kart {
   }
 
   /** Flytter kartet så alle leilighetene og de faste stedene er med. */
-  visAlt(synlige: SynligLeilighet[]) {
+  visAlt(synlige: SynligLeilighet[], animer = false) {
     const grenser = new LngLatBounds()
     for (const s of STEDER) grenser.extend([s.lon, s.lat])
     for (const { leilighet: l } of synlige) if (harPlassering(l)) grenser.extend([l.lon, l.lat])
-    this.kart.fitBounds(grenser, { padding: { top: 110, bottom: 90, left: 70, right: 80 }, animate: false })
+    this.kart.fitBounds(grenser, { padding: { top: 110, bottom: 90, left: 70, right: 80 }, animate: animer })
   }
 
   vis(synlige: SynligLeilighet[]) {
     this.synlige = synlige
     this.tegn()
+  }
+
+  /** Fremhever ett par, eller én leilighet uten par. */
+  velg(ider: number[], par: Par | null) {
+    this.valgt = { ider, par }
+    this.tegnStrek()
+    this.tegn()
+  }
+
+  /** Flytter kartet så begge leilighetene synes over kortet. */
+  visPar({ stor, liten }: Par, kortHoyde: number) {
+    if (!harPlassering(stor) || !harPlassering(liten)) return
+    const grenser = new LngLatBounds()
+    grenser.extend([stor.lon, stor.lat]).extend([liten.lon, liten.lat])
+    const hoyde = this.kart.getContainer().clientHeight
+    const bunn = Math.min(kortHoyde + 40, hoyde - 200)
+    this.kart.fitBounds(grenser, { padding: { top: 140, bottom: bunn, left: 90, right: 90 }, maxZoom: 17.5, duration: 500 })
+  }
+
+  private tegnStrek() {
+    const p = this.valgt.par
+    const punkter = p ? [[p.stor.lon!, p.stor.lat!], [p.liten.lon!, p.liten.lat!]] : []
+    this.kart.getSource<GeoJSONSource>('strek')?.setData({
+      type: 'FeatureCollection',
+      features: p ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: punkter } }] : [],
+    })
   }
 
   private tegn() {
@@ -94,7 +156,8 @@ export class Kart {
       const l = s.leilighet
       if (!harPlassering(l)) continue
       const maal = s.type === 'stor' ? STOR : LITEN
-      const nokkel = `${l.lat},${l.lon}`
+      // Det valgte paret holdes utenfor gruppene, så det alltid synes.
+      const nokkel = `${l.lat},${l.lon},${this.erValgt(s)}`
       const finnes = bygg.get(nokkel)
       if (finnes) {
         finnes.innhold.push(s)
@@ -107,16 +170,21 @@ export class Kart {
     }
 
     for (const m of this.merker) m.remove()
-    const bokser = grupper([...bygg.values()], GRUPPE)
+    const alle = [...bygg.values()]
+    let faste = alle.filter((b) => this.erValgt(b.innhold[0]!))
+    const [a, b] = faste
+    if (a && b && dekker(a, b)) {
+      // Zoomet langt ut ligger de to oppå hverandre. Da stables de.
+      faste = [{ x: (a.x + b.x) / 2, y: Math.max(a.y, b.y), bredde: Math.max(a.bredde, b.bredde), hoyde: a.hoyde + b.hoyde, innhold: [...a.innhold, ...b.innhold] }]
+    }
+    const andre = grupper(alle.filter((b) => !this.erValgt(b.innhold[0]!)), GRUPPE)
+    const bokser = [...gjorPlass(andre, faste, GRUPPE), ...faste]
     this.plasserStedsnavn(bokser)
     this.merker = bokser.map((boks) => {
       const punkter = new Set(boks.innhold.map((s) => `${s.leilighet.lat},${s.leilighet.lon}`))
-      const erBygg = punkter.size === 1
+      const erBygg = punkter.size === 1 || faste.includes(boks)
       const element = erBygg ? this.byggElement(boks.innhold) : this.gruppeElement(boks.innhold)
-      const sted = erBygg
-        ? ([boks.innhold[0]!.leilighet.lon!, boks.innhold[0]!.leilighet.lat!] as [number, number])
-        : this.kart.unproject([boks.x, boks.y])
-      return new Marker({ element, anchor: 'bottom' }).setLngLat(sted).addTo(this.kart)
+      return new Marker({ element, anchor: 'bottom' }).setLngLat(this.kart.unproject([boks.x, boks.y])).addTo(this.kart)
     })
   }
 
@@ -138,25 +206,35 @@ export class Kart {
     }
   }
 
+  private erValgt(s: SynligLeilighet) {
+    return this.valgt.ider.includes(s.leilighet.id)
+  }
+
   private byggElement(innhold: SynligLeilighet[]): HTMLElement {
     const el = document.createElement('div')
-    el.className = 'bygg'
+    el.className = `bygg${this.erValgt(innhold[0]!) ? ' valgt' : ''}`
     const sortert = [...innhold].sort(
       (a, b) =>
         Number(a.type === 'liten') - Number(b.type === 'liten') ||
         (a.leilighet.totalpris ?? Infinity) - (b.leilighet.totalpris ?? Infinity),
     )
-    for (const { leilighet: l, type, harPar } of sortert) {
+    for (const s of sortert) {
+      const { leilighet: l, type, harPar } = s
       const knapp = document.createElement('button')
       knapp.type = 'button'
       knapp.className = `merke ${type}${harPar ? '' : ' uten-par'}`
       const navn = type === 'stor' ? 'Stor' : 'Liten'
-      const innhold = document.createElement('span')
+      const etikett = document.createElement('span')
       const sterk = document.createElement('b')
       sterk.textContent = navn
-      innhold.append(sterk, ` ${kortPris(l.totalpris)}`)
-      knapp.append(innhold)
+      etikett.append(sterk, ` ${kortPris(l.totalpris)}`)
+      knapp.append(etikett)
       knapp.setAttribute('aria-label', `${navn} leilighet, ${l.adresse}, ${kortPris(l.totalpris)}`)
+      if (this.erValgt(s)) knapp.setAttribute('aria-current', 'true')
+      knapp.addEventListener('click', (e) => {
+        e.stopPropagation()
+        this.ved.trykk(s)
+      })
       el.append(knapp)
     }
     return el
@@ -178,7 +256,8 @@ export class Kart {
       linje.textContent = String(d)
       knapp.append(linje)
     }
-    knapp.addEventListener('click', () => {
+    knapp.addEventListener('click', (e) => {
+      e.stopPropagation()
       const grenser = new LngLatBounds()
       for (const { leilighet: l } of innhold) grenser.extend([l.lon!, l.lat!])
       const kamera = this.kart.cameraForBounds(grenser, { padding: 130, maxZoom: 19.5 })

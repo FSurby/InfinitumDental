@@ -36,8 +36,11 @@ const omraadeHtml = (type: Type, felt: 'kvm' | 'pris', navn: string, enhet: stri
     </div>
   </div>`
 
-/** Bygger panelet én gang. Hver kontroll endrer bare sitt eget felt i tilstanden. */
-export function lagPanel(panel: HTMLElement, t: Tilstand, vedEndring: () => void) {
+/**
+ * Bygger panelet én gang. Hver kontroll endrer bare sitt eget felt i tilstanden.
+ * Returnerer en funksjon som viser tilstanden på nytt når den er endret utenfra.
+ */
+export function lagPanel(panel: HTMLElement, t: Tilstand, vedEndring: () => void): () => void {
   panel.innerHTML = `
     <header>
       <h1 class="skjult">Leiligheter nær hverandre</h1>
@@ -51,17 +54,20 @@ export function lagPanel(panel: HTMLElement, t: Tilstand, vedEndring: () => void
     ${filterHtml('liten', 'Liten leilighet')}
     <label class="avkryss"><input type="checkbox" id="uten-par" /> Vis også de uten par</label>
     <p id="uten-plassering" class="hint" hidden></p>
+    <div class="handlinger">
+      <button type="button" class="lett" id="nullstill">Tilbake til startverdiene</button>
+      <button type="button" class="lett" id="kopier">Kopier lenke med filtrene</button>
+    </div>
     <button type="button" id="lukk">Vis kartet</button>`
 
   const avstand = panel.querySelector<HTMLInputElement>('#avstand')!
   const avstandUt = panel.querySelector('output')!
-  avstand.value = String(t.maksAvstand)
   const visAvstand = () => {
+    avstand.value = String(t.maksAvstand)
     const tekst = t.maksAvstand === 0 ? 'Samme bygg' : `Høyst ${avstandTekst(t.maksAvstand)}`
     avstandUt.textContent = tekst
     avstand.setAttribute('aria-valuetext', tekst)
   }
-  visAvstand()
   avstand.addEventListener('input', () => {
     t.maksAvstand = Number(avstand.value)
     visAvstand()
@@ -69,60 +75,62 @@ export function lagPanel(panel: HTMLElement, t: Tilstand, vedEndring: () => void
   })
 
   const utenPar = panel.querySelector<HTMLInputElement>('#uten-par')!
-  utenPar.checked = t.visUtenPar
   utenPar.addEventListener('change', () => {
     t.visUtenPar = utenPar.checked
     vedEndring()
   })
 
-  for (const type of ['stor', 'liten'] as const) {
-    kobleFilter(panel.querySelector<HTMLElement>(`[data-filter="${type}"]`)!, t[type], vedEndring)
+  const filtre = (['stor', 'liten'] as const).map((type) =>
+    kobleFilter(panel.querySelector<HTMLElement>(`[data-filter="${type}"]`)!, () => t[type], vedEndring),
+  )
+
+  const visAlt = () => {
+    visAvstand()
+    utenPar.checked = t.visUtenPar
+    for (const vis of filtre) vis()
   }
+  visAlt()
+  return visAlt
 }
 
-function kobleFilter(rot: HTMLElement, f: Filter, vedEndring: () => void) {
-  for (const felt of rot.querySelectorAll<HTMLInputElement>('[data-felt]')) {
-    const omraade: Omraade = f[felt.dataset.felt as 'kvm' | 'pris']
+function kobleFilter(rot: HTMLElement, f: () => Filter, vedEndring: () => void): () => void {
+  const felter = [...rot.querySelectorAll<HTMLInputElement>('[data-felt]')].map((felt) => {
+    const omraade = (): Omraade => f()[felt.dataset.felt as 'kvm' | 'pris']
     const ende = felt.dataset.ende as 'fra' | 'til'
     const skriv = () => {
-      const v = omraade[ende]
+      const v = omraade()[ende]
       felt.value = v === null ? '' : formaterTall(v)
     }
-    skriv()
     felt.addEventListener('input', () => {
-      omraade[ende] = lesTall(felt.value)
+      omraade()[ende] = lesTall(felt.value)
       vedEndring()
     })
     felt.addEventListener('blur', skriv)
-  }
+    return skriv
+  })
 
   const knapper = rot.querySelectorAll<HTMLButtonElement>('[data-soverom]')
-  const visSoverom = () => {
-    for (const k of knapper) k.setAttribute('aria-pressed', String(Number(k.dataset.soverom) === f.minSoverom))
-  }
-  visSoverom()
-  for (const k of knapper) {
-    k.addEventListener('click', () => {
-      f.minSoverom = Number(k.dataset.soverom)
-      visSoverom()
-      vedEndring()
-    })
-  }
-
   const krav = rot.querySelector('select')!
   const ukjentRad = rot.querySelector<HTMLElement>('[data-ukjent-rad]')!
   const ukjent = rot.querySelector<HTMLInputElement>('[data-ukjent]')!
-  krav.value = f.parkering
-  ukjent.checked = f.visUkjentParkering
-  const visUkjentRad = () => (ukjentRad.hidden = f.parkering === 'alle')
-  visUkjentRad()
-  krav.addEventListener('change', () => {
-    f.parkering = krav.value as ParkeringKrav
-    visUkjentRad()
+
+  const visValg = () => {
+    for (const k of knapper) k.setAttribute('aria-pressed', String(Number(k.dataset.soverom) === f().minSoverom))
+    krav.value = f().parkering
+    ukjent.checked = f().visUkjentParkering
+    ukjentRad.hidden = f().parkering === 'alle'
+  }
+  const endre = (gjor: () => void) => () => {
+    gjor()
+    visValg()
     vedEndring()
-  })
-  ukjent.addEventListener('change', () => {
-    f.visUkjentParkering = ukjent.checked
-    vedEndring()
-  })
+  }
+  for (const k of knapper) k.addEventListener('click', endre(() => (f().minSoverom = Number(k.dataset.soverom))))
+  krav.addEventListener('change', endre(() => (f().parkering = krav.value as ParkeringKrav)))
+  ukjent.addEventListener('change', endre(() => (f().visUkjentParkering = ukjent.checked)))
+
+  return () => {
+    for (const skriv of felter) skriv()
+    visValg()
+  }
 }

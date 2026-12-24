@@ -25,6 +25,82 @@ button, select { cursor: pointer; }
   padding: 14px 20px; background: var(--flate); border-right: 1px solid var(--svak-linje);
 }
 #aapne, #lukk, #antall-mobil { display: none; }
+.liste-aapen { grid-template-columns: 424px 1fr 400px; }
+#verktoy { grid-column: 2; grid-row: 1; z-index: 2; place-self: start; margin: 12px; }
+#verktoy button {
+  height: 52px; padding: 0 20px; font-weight: 700; color: #fff; background: var(--blekk);
+  border: 0; border-radius: 10px; box-shadow: var(--skygge);
+}
+.liste-aapen #aapne-liste { display: none; }
+#kreditering {
+  grid-column: 2; grid-row: 1; z-index: 1; place-self: end; margin: 0; padding: 2px 8px;
+  font-size: 14px; background: rgb(255 255 255 / 0.85);
+}
+#kreditering a { color: inherit; }
+.knapp, .lett {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 14px;
+  text-align: center; line-height: 1.15; font-weight: 600; text-decoration: none; border-radius: 9px;
+}
+.knapp { color: #fff; background: var(--blekk); border: 0; }
+.lett { color: var(--blekk); background: var(--flate); border: 1px solid var(--linje); }
+.handlinger { display: grid; gap: 8px; margin: 8px 0; }
+
+/* Kortet for valgt par */
+#kort, #tomt {
+  grid-column: 2; grid-row: 1; z-index: 3; place-self: end center; width: min(720px, 100% - 32px);
+  margin-bottom: 36px; padding: 14px 16px; background: var(--flate); border-radius: 14px; box-shadow: var(--skygge);
+}
+#kort { container-type: inline-size; max-height: calc(100dvh - 240px); overflow-y: auto; }
+#kort:focus { outline: none; }
+#kort p, #kort dl, #kort dd, #tomt p { margin: 0; }
+.kort-topp { display: flex; align-items: center; gap: 10px; }
+.kort-topp p { font-weight: 700; }
+.kort-topp [data-lukk] { margin-left: auto; }
+.samlet { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 4px 16px; padding: 12px 0; }
+.samlet dt { color: var(--dempet); }
+.samlet dd { font-size: 22px; font-weight: 700; white-space: nowrap; }
+@container (max-width: 560px) {
+  .samlet { grid-template-columns: 1fr; gap: 0; padding: 8px 0; }
+  .samlet div { display: flex; justify-content: space-between; gap: 8px; }
+  .samlet dd { font-size: 18px; }
+}
+.boliger { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 12px; border-top: 1px solid var(--svak-linje); }
+.boliger .bolig { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
+.boliger h2 { margin: 0 0 2px; font-size: 18px; }
+.boliger .stor h2 { color: var(--stor); }
+.boliger .liten h2 { color: var(--liten); }
+.adresse, .pris { font-weight: 700; }
+.boliger .knapp { margin-top: auto; }
+.boliger .stor .knapp { background: var(--stor); }
+.boliger .liten .knapp { background: var(--liten); }
+.boliger .hint:last-of-type { margin-bottom: 10px !important; }
+.parkering.ukjent { font-weight: 600; text-decoration: underline dotted 2px; text-underline-offset: 4px; }
+.gangrute { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 6px; color: inherit; font-weight: 600; }
+#tomt { display: grid; justify-items: start; gap: 8px; border: 2px solid var(--blekk); }
+#tomt strong { font-size: 20px; }
+
+/* Listen over par */
+#liste { grid-column: 3; grid-row: 1; height: 100dvh; overflow-y: auto; background: var(--flate); border-left: 1px solid var(--svak-linje); }
+#liste header {
+  position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px;
+  padding: 12px 16px; background: var(--flate); border-bottom: 1px solid var(--svak-linje);
+}
+#liste h2 { margin: 0; font-size: 22px; }
+#lukk-liste { justify-self: end; }
+#par { margin: 0; padding: 0; list-style: none; }
+.rad-par {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 14px 16px; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--svak-linje);
+}
+.rad-par:hover { background: #f4f6f8; }
+.rad-par[aria-current] { background: #e8eef4; box-shadow: inset 5px 0 0 var(--blekk); }
+.rad-par:focus-visible { outline-offset: -4px; }
+.rad-par strong { font-size: 20px; }
+.rad-par .bolig, .rad-par .maaned { grid-column: 1 / -1; }
+.rad-par .bolig { display: grid; grid-template-columns: 28px 1fr; align-items: center; }
+.rad-par .prove { margin: 0; }
+.rad-par .stor .prove { width: 20px; height: 16px; }
+.rad-par .liten .prove { width: 18px; height: 12px; }
 #kartfeil {
   position: fixed; z-index: 3; top: 76px; right: 16px; margin: 0;
   max-width: min(560px, calc(100vw - 32px)); padding: 14px 18px;
@@ -85,7 +161,7 @@ input[type='range'] { display: block; width: 100%; height: 48px; margin: 0; acce
 .sted .over { bottom: 20px; left: 50%; translate: -50% 0; }
 .bygg { z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .bygg:hover, .bygg:focus-within, .gruppe:hover { z-index: 3; }
-.merke { display: grid; place-items: center; padding: 0; background: none; border: 0; white-space: nowrap; }
+.merke { display: grid; place-items: end center; padding: 0; background: none; border: 0; white-space: nowrap; }
 .merke span { display: grid; align-items: center; box-shadow: var(--skygge); }
 .merke.stor { width: 132px; height: 56px; }
 .merke.stor span { grid-auto-flow: column; gap: 6px; width: 132px; justify-content: center; height: 50px; font-size: 19px; color: #fff; background: var(--stor); border: 2px solid #fff; border-radius: 8px; }
@@ -96,17 +172,46 @@ input[type='range'] { display: block; width: 100%; height: 48px; margin: 0; acce
   font-size: 18px; line-height: 1.15; background: #fff; border: 2px solid var(--blekk); border-radius: 14px; box-shadow: var(--skygge);
 }
 .gruppe b { font-size: 24px; }
-.uten-par { opacity: 0.6; }
+/* MapLibre setter opacity direkte på merkene, derfor !important. */
+.uten-par { opacity: 0.6 !important; }
+.kort-aapent .bygg:not(.valgt), .kort-aapent .gruppe { opacity: 0.5 !important; }
+.bygg.valgt { z-index: 4; }
+.vis-alt svg { display: block; margin: auto; }
+.bygg.valgt .uten-par { opacity: 1 !important; }
+.bygg.valgt .merke span { outline: 3px solid var(--blekk); outline-offset: 1px; }
 
-@media (max-width: 820px) {
-  body { display: block; }
-  #panel { display: none; position: fixed; inset: 0; z-index: 4; border: 0; padding-bottom: 0; }
+@media (min-width: 1025px) and (max-width: 1199px) {
+  .liste-aapen { grid-template-columns: 424px 1fr; }
+  #liste { grid-column: 2; z-index: 4; }
+}
+
+@media (max-width: 1024px) {
+  body, .liste-aapen { grid-template-columns: 1fr; }
+  #kart, #verktoy, #kreditering, #kort, #tomt { grid-column: 1; }
+  #panel { display: none; position: fixed; inset: 0; z-index: 5; border: 0; padding-bottom: 0; }
   .panel-aapent #panel { display: block; }
+  #liste { position: fixed; inset: 0; z-index: 5; border: 0; }
   #antall-mobil {
     display: block; position: fixed; z-index: 2; top: 12px; left: 12px; padding: 9px 14px;
     font-size: 20px; background: var(--flate); border-radius: 10px; box-shadow: var(--skygge);
   }
-  #aapne, #lukk { display: block; height: 60px; font-size: 20px; font-weight: 700; color: #fff; background: var(--blekk); border: 0; border-radius: 12px; }
-  #aapne { position: fixed; z-index: 2; left: 12px; right: 12px; bottom: calc(38px + env(safe-area-inset-bottom)); box-shadow: var(--skygge); }
+  #verktoy { place-self: end stretch; display: grid; grid-template-columns: 3fr 2fr; gap: 10px; margin: 0 12px calc(36px + env(safe-area-inset-bottom)); }
+  .liste-aapen #aapne-liste { display: block; }
+  #aapne, #lukk { display: block; font-weight: 700; color: #fff; background: var(--blekk); border: 0; border-radius: 12px; }
+  #verktoy button, #lukk { height: 60px; padding: 0 8px; font-size: 20px; }
+  #verktoy #aapne-liste { color: var(--blekk); background: var(--flate); }
+  .kort-aapent #verktoy { visibility: hidden; }
   #lukk { position: sticky; bottom: 12px; width: 100%; margin: 12px 0; box-shadow: 0 0 0 12px var(--flate); }
+  #tomt { margin-bottom: 112px; }
+  .kort-aapent #tomt { display: none; }
+  #panel #tomt { width: 100%; margin: 10px 0; box-shadow: none; }
+}
+
+@media (max-width: 560px) {
+  #kort { width: 100%; max-height: 62dvh; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
+  .kort-topp { gap: 8px; }
+  .kort-topp .lett { padding: 4px 10px; }
+  #kreditering { font-size: 12.5px; white-space: nowrap; }
+  .boliger { gap: 12px; }
+  .boliger .knapp { padding: 4px 6px; }
 }
