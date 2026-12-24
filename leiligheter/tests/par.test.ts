@@ -3,7 +3,7 @@ import data from '../public/leiligheter.json'
 import { finnesFraFor, finnkode, gateadresse, slaaSammen, tilFil } from '../src/annonser'
 import { luftlinje, sammeBygg } from '../src/avstand'
 import { lesTall } from '../src/format'
-import { bussNaer } from '../src/buss'
+import { bussNaer, gangtid } from '../src/buss'
 import { finnForslag } from '../src/forslag'
 import { dekker, gjorPlass, grupper } from '../src/gruppering'
 import { fraParametre, tilParametre } from '../src/lagring'
@@ -186,6 +186,9 @@ describe('buss', () => {
     const to = bussNaer(id(18))
     expect(to.map((x) => x.holdeplass.linjer[0]).sort()).toEqual(['100', '110'])
     expect(to[0]!.avstand).toBeLessThanOrEqual(to[1]!.avstand)
+  })
+  it('anslår gangtid med tillegg for omvei', () => {
+    expect([10, 128, 242, 596].map(gangtid)).toEqual([1, 3, 4, 10])
   })
   it('begrenser bare den lille, og følger med i lenken', () => {
     const t = startverdier()

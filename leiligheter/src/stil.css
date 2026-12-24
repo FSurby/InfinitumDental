@@ -160,6 +160,10 @@ input[type='range'] { display: block; width: 100%; height: 48px; margin: 0; acce
 .sted .venstre { right: 20px; }
 .sted .under { top: 20px; left: 50%; translate: -50% 0; }
 .sted .over { bottom: 20px; left: 50%; translate: -50% 0; }
+.gangtid {
+  z-index: 3; padding: 2px 9px; font-size: 18px; font-weight: 700; white-space: nowrap; pointer-events: none;
+  color: #a01217; background: #fff; border: 2px solid #c4161c; border-radius: 6px;
+}
 .bygg { z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .bygg:hover, .bygg:focus-within, .gruppe:hover { z-index: 3; }
 .merke { display: grid; place-items: end center; padding: 0; background: none; border: 0; white-space: nowrap; }

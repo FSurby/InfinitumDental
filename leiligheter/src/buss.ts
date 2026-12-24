@@ -46,3 +46,9 @@ export function bussNaer(l: Leilighet): BussTreff[] {
     return ny && (i === 0 || t.avstand <= LANGT)
   })
 }
+
+/**
+ * Anslått gangtid. Gangveien er i snitt rundt 30 % lengre enn luftlinjen,
+ * og rolig gange er 80 meter i minuttet (4,8 km/t).
+ */
+export const gangtid = (luftlinjeMeter: number) => Math.max(1, Math.ceil((luftlinjeMeter * 1.3) / 80))

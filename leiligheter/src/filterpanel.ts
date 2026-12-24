@@ -30,7 +30,7 @@ const filterHtml = (type: Type, tittel: string) => `
       <label for="liten-buss">Til buss</label>
       <select id="liten-buss" data-buss><option value="">Ingen grense</option>${BUSSVALG.map((m) => `<option value="${m}">Høyst ${m} meter</option>`).join('')}</select>
     </div>
-    <p class="hint"><i class="bussprikk" aria-hidden="true"></i>Buss til Oslo og Lillestrøm</p>`
+    <p class="hint"><i class="bussprikk" aria-hidden="true"></i>Buss til Oslo og Lillestrøm. Meter er i luftlinje, og minutter å gå er et anslag.</p>`
         : ''
     }
   </fieldset>`

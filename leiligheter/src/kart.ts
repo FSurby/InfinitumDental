@@ -2,7 +2,7 @@ import { LngLatBounds, Map as MapLibreKart, Marker, NavigationControl, setWorker
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { harPlassering } from './avstand'
-import { bussNaer, HOLDEPLASSER } from './buss'
+import { bussNaer, gangtid, HOLDEPLASSER } from './buss'
 import { antall, kortPris } from './format'
 import { dekker, gjorPlass, grupper, type Boks } from './gruppering'
 import type { SynligLeilighet } from './par'
@@ -16,12 +16,16 @@ const STIL = 'https://tiles.openfreemap.org/styles/positron'
 // Må stemme med målene i stil.css.
 const STOR = { bredde: 132, hoyde: 56 }
 const LITEN = { bredde: 134, hoyde: 48 }
+const SKILT = { bredde: 100, hoyde: 32 }
 const GRUPPE = { bredde: 104, hoyde: 80 }
 
 export class Kart {
   readonly kart: MapLibreKart
   private merker: Marker[] = []
   private synlige: SynligLeilighet[] = []
+  private skilt: Marker[] = []
+  /** Kortet dekker en del av kartet. */
+  private kort: HTMLElement | null = null
   private steder: { lat: number; lon: number; navn: HTMLElement }[] = []
 
   private valgt: { ider: number[]; par: Par | null; liten: Leilighet | null } = { ider: [], par: null, liten: null }
@@ -188,6 +192,7 @@ export class Kart {
     const buss = bussNaer(liten)[0]
     if (buss) grenser.extend([buss.punkt.lon, buss.punkt.lat])
     this.kart.resize()
+    this.kort = kort
     const { clientHeight: hoyde, clientWidth: bredde } = this.kart.getContainer()
     // Er det god plass, ligger kortet i hjørnet, og kartet bruker resten av bredden.
     const vedSiden = bredde - kort.offsetWidth > 360
@@ -244,12 +249,46 @@ export class Kart {
     const andre = grupper(alle.filter((b) => !this.erValgt(b.innhold[0]!)), GRUPPE)
     const bokser = [...gjorPlass(andre, faste, GRUPPE), ...faste]
     this.plasserStedsnavn(bokser)
+    this.tegnGangtid(bokser)
     this.merker = bokser.map((boks) => {
       const punkter = new Set(boks.innhold.map((s) => `${s.leilighet.lat},${s.leilighet.lon}`))
       const erBygg = punkter.size === 1 || faste.includes(boks)
       const element = erBygg ? this.byggElement(boks.innhold) : this.gruppeElement(boks.innhold)
       return new Marker({ element, anchor: 'bottom' }).setLngLat(this.kart.unproject([boks.x, boks.y])).addTo(this.kart)
     })
+  }
+
+  /** Skilt med gangtid på hver stiplet linje, der linjen er synlig. */
+  private tegnGangtid(bokser: Boks<SynligLeilighet>[]) {
+    for (const s of this.skilt) s.remove()
+    this.skilt = []
+    const l = this.valgt.liten
+    if (!l || !harPlassering(l)) return
+    const flate = this.kart.getContainer().getBoundingClientRect()
+    const hindre: Boks<unknown>[] = [...bokser]
+    if (this.kort && !this.kort.hidden) {
+      const k = this.kort.getBoundingClientRect()
+      hindre.push({ x: k.left - flate.left + k.width / 2, y: k.bottom - flate.top, bredde: k.width, hoyde: k.height, innhold: [] })
+    }
+    const fra = this.kart.project([l.lon, l.lat])
+    for (const b of bussNaer(l)) {
+      const til = this.kart.project([b.punkt.lon, b.punkt.lat])
+      const ledig = [0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9]
+        .map((del) => ({ x: fra.x + (til.x - fra.x) * del, y: fra.y + (til.y - fra.y) * del }))
+        .find((p) => {
+          const skilt = { ...p, y: p.y + SKILT.hoyde / 2, ...SKILT, innhold: [] }
+          const inne =
+            p.x > SKILT.bredde / 2 && p.x < flate.width - SKILT.bredde / 2 &&
+            p.y > SKILT.hoyde / 2 && p.y < flate.height - SKILT.hoyde / 2
+          return inne && !hindre.some((h) => dekker(skilt, h))
+        })
+      if (!ledig) continue
+      hindre.push({ x: ledig.x, y: ledig.y + SKILT.hoyde / 2, ...SKILT, innhold: [] })
+      const element = document.createElement('div')
+      element.className = 'gangtid'
+      element.textContent = `ca. ${gangtid(b.avstand)} min`
+      this.skilt.push(new Marker({ element }).setLngLat(this.kart.unproject([ledig.x, ledig.y])).addTo(this.kart))
+    }
   }
 
   /** Legger stedsnavnet på den siden av punktet der merkene dekker minst. */

@@ -1,4 +1,4 @@
-import { bussNaer } from './buss'
+import { bussNaer, gangtid } from './buss'
 import type { Leilighet, Par, Type } from './typer'
 import {
   dato, esc, finnLenke, gangrute, kroner, parAvstand, parkeringTekst, samledeFelleskostnader, samletPris,
@@ -39,7 +39,7 @@ export interface Blaing {
 const bussHtml = (liten: Leilighet) =>
   `<dl class="busser">${bussNaer(liten)
     .map(
-      (b) => `<div><dt><i class="bussprikk" aria-hidden="true"></i>Buss ${b.holdeplass.linjer.join(' og ')} fra ${esc(b.holdeplass.navn)}</dt><dd>${Math.round(b.avstand)}\u00a0m</dd></div>`,
+      (b) => `<div><dt><i class="bussprikk" aria-hidden="true"></i>Buss ${b.holdeplass.linjer.join(' og ')}, ${esc(b.holdeplass.navn)}</dt><dd>${gangtid(b.avstand)}\u00a0min, ${Math.round(b.avstand)}\u00a0m</dd></div>`,
     )
     .join('')}</dl>`
 
