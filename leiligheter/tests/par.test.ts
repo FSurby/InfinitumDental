@@ -56,10 +56,10 @@ describe('avstand', () => {
 describe('filter', () => {
   const f = startverdier().stor
   it('tar med grenseverdiene', () => {
-    expect(passer(lag({ kvm: 80, soverom: 2, totalpris: 8_000_000 }), f)).toBe(true)
+    expect(passer(lag({ kvm: 80, soverom: 2, totalpris: 8_200_000 }), f)).toBe(true)
     expect(passer(lag({ kvm: 79 }), f)).toBe(false)
     expect(passer(lag({ soverom: 1 }), f)).toBe(false)
-    expect(passer(lag({ totalpris: 8_000_001 }), f)).toBe(false)
+    expect(passer(lag({ totalpris: 8_200_001 }), f)).toBe(false)
   })
   it('behandler parkering etter kravet', () => {
     expect(passer(lag({ parkering: 'kan_kjopes' }), f)).toBe(true)
