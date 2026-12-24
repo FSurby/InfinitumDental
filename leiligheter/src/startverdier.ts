@@ -12,7 +12,7 @@ export const startverdier = (): Tilstand => ({
   liten: {
     kvm: { fra: null, til: 45 },
     minSoverom: 1,
-    pris: { fra: null, til: 4_000_000 },
+    pris: { fra: null, til: 4_400_000 },
     parkering: 'har_eller_kan_kjopes',
     visUkjentParkering: true,
     maksBuss: null,

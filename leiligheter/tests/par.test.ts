@@ -143,10 +143,12 @@ describe('forslag ved null par', () => {
   })
   it('foreslår pris når det er prisen som stopper, uten å røre det andre filteret', () => {
     const t = startverdier()
+    t.liten.pris.til = 4_000_000
+    const foer = structuredClone(t)
     const f = finnForslag([lag({}), liten({ totalpris: 4_120_000 })], t)!
     expect(f.tilstand.liten.pris.til).toBe(4_150_000)
     expect(f.tilstand.stor).toEqual(t.stor)
-    expect(t).toEqual(startverdier())
+    expect(t).toEqual(foer)
   })
   it('sier fra når ingen enkelt endring hjelper', () => {
     expect(finnForslag([lag({ totalpris: 9_000_000 }), liten({ totalpris: 5_000_000 })], startverdier())).toBeNull()
@@ -210,6 +212,7 @@ describe('buss', () => {
   it('begrenser bare den lille, og følger med i lenken', () => {
     const t = startverdier()
     t.liten.maksBuss = 5
+    t.liten.pris.til = 4_000_000
     const uten = startverdier()
     const smaa = annonser.filter((l) => l.id <= 32 && passer(l, t.liten)).map((l) => l.id)
     expect(smaa).toEqual([14, 15, 19, 20, 21])
